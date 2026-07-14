@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Monolith Bezel // Pinnacle Luxury Interaction</title>
+    <style>
+        /* Base Luxury Environment Setup */
+        body, html {
+            margin: 0; padding: 0;
+            background-color: #040405;
+            /* Ultra-subtle, expensive studio backdrop lighting */
+            background-image: radial-gradient(circle at 50% 45%, rgba(255,255,255,0.015) 0%, transparent 60%);
+            height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* The Structural Frame - Heavily disciplined geometry */
+        .monolith-btn {
+            position: relative;
+            width: 260px;
+            height: 54px;
+            background: rgba(255, 255, 255, 0.003);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            outline: none;
+            cursor: pointer;
+            box-sizing: border-box;
+            display: flex; justify-content: center; align-items: center;
+            transition: background 0.6s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* Subtle ambient glow behind the component frame on hover */
+        .monolith-btn:hover {
+            border-color: rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        /* Hardware Accelerated Razor Surface Layer */
+        .bezel-laser-surface {
+            position: absolute;
+            top: -1px; left: -1px;
+            width: calc(100% + 2px);
+            height: calc(100% + 2px);
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0;
+            transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .monolith-btn:hover .bezel-laser-surface {
+            opacity: 1;
+        }
+
+        /* Dynamic Typographic Masking */
+        .ticker-viewport {
+            position: relative;
+            z-index: 2;
+            height: 12px;
+            overflow: hidden;
+            display: flex; flex-direction: column;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        .ticker-line {
+            font-size: 0.65rem;
+            font-weight: 400;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.4);
+            line-height: 12px;
+            /* Flawless, heavy-weight mechanical transition */
+            transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), color 0.6s ease;
+        }
+
+        /* Precise execution alignment switch */
+        .monolith-btn:hover .ticker-line {
+            transform: translateY(-12px);
+            color: rgba(255, 255, 255, 0.95);
+        }
+    </style>
+</head>
+<body>
+
+    <button class="monolith-btn" id="monolith-trigger">
+        <canvas class="bezel-laser-surface" id="laser-canvas"></canvas>
+        <div class="ticker-viewport">
+            <span class="ticker-line">Configure Spec</span>
+            <span class="ticker-line" style="font-weight: 500; letter-spacing: 7px;">Mulliner // Spec</span>
+        </div>
+    </button>
+
+    <script>
+        const btn = document.getElementById('monolith-trigger');
+        const canvas = document.getElementById('laser-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Linear interpolation variables for high-frequency tracking coordinates
+        let mouse = { x: 0, y: 0 };
+        let current = { x: 0, y: 0 };
+
+        function initCanvas() {
+            canvas.width = btn.offsetWidth + 2;
+            canvas.height = btn.offsetHeight + 2;
+        }
+        initCanvas();
+
+        btn.addEventListener('mousemove', (e) => {
+            const rect = btn.getBoundingClientRect();
+            // Track exactly where the mouse pointer crosses the perimeter boundary boxes
+            mouse.x = e.clientX - rect.left;
+            mouse.y = e.clientY - rect.top;
+        });
+
+        // Set baseline tracking parameters on initialization loop
+        current.x = btn.offsetWidth / 2;
+        current.y = btn.offsetHeight / 2;
+
+        function runPipeline() {
+            // High-precision damping factor for that pristine, heavy mechanical delay
+            current.x += (mouse.x - current.x) * 0.14;
+            current.y += (mouse.y - current.y) * 0.14;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const w = canvas.width;
+            const h = canvas.height;
+
+            // Compute the closest point on the bounding box outline vector path to link to the mouse coordinates
+            let targetEdgeX = current.x;
+            let targetEdgeY = current.y;
+
+            if (current.x < 0) targetEdgeX = 0;
+            if (current.x > w) targetEdgeX = w;
+            if (current.y < 0) targetEdgeY = 0;
+            if (current.y > h) targetEdgeY = h;
+
+            // Determine which edge vector is closest to create the pristine perimeter line break
+            const distToLeft = current.x;
+            const distToRight = w - current.x;
+            const distToTop = current.y;
+            const distToBottom = h - current.y;
+
+            const minDist = Math.min(distToLeft, distToRight, distToTop, distToBottom);
+
+            if (minDist === distToLeft) targetEdgeX = 0;
+            else if (minDist === distToRight) targetEdgeX = w;
+            else if (minDist === distToTop) targetEdgeY = 0;
+            else if (minDist === distToBottom) targetEdgeY = h;
+
+            // Render the sharp, high-intensity ghost laser gradient slice right under the cursor positioning
+            ctx.beginPath();
+            ctx.rect(0, 0, w, h);
+            
+            let laserGlow = ctx.createRadialGradient(
+                targetEdgeX, targetEdgeY, 0,
+                targetEdgeX, targetEdgeY, 45 // 45px sharp travel restriction field
+            );
+            laserGlow.addColorStop(0, 'rgba(255, 255, 255, 0.7)');
+            laserGlow.addColorStop(0.2, 'rgba(255, 255, 255, 0.15)');
+            laserGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            
+            ctx.strokeStyle = laserGlow;
+            ctx.lineWidth = 1.5; // Razor sharp crispness profile
+            ctx.stroke();
+
+            requestAnimationFrame(runPipeline);
+        }
+        runPipeline();
+    </script>
+</body>
+</html>

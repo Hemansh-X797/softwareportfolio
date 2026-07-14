@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elite Cinematic Displace Engine</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #050505;
+            color: #ffffff;
+            font-family: system-ui, -apple-system, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Luxury Avant-Garde Grid Frame */
+        .stage-wrapper {
+            display: flex;
+            gap: 60px;
+            z-index: 2;
+        }
+
+        /* The Master Luxury Card */
+        .displace-card {
+            width: 320px;
+            height: 460px;
+            position: relative;
+            cursor: pointer;
+        }
+
+        /* Image Slicing Framework */
+        .image-slice-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Slice 1 (Left Half) & Slice 2 (Right Half) */
+        .slice {
+            position: absolute;
+            top: 0;
+            width: 50%;
+            height: 100%;
+            overflow: hidden;
+            will-change: transform;
+            transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .slice-left {
+            left: 0;
+            /* Anchors the frame boundary */
+        }
+
+        .slice-right {
+            right: 0;
+        }
+
+        /* Inner image target that scales independently */
+        .slice img {
+            position: absolute;
+            top: 0;
+            height: 100%;
+            width: 320px; /* Locked to full card width to align the image perfectly */
+            object-fit: cover;
+            filter: grayscale(40%) brightness(80%);
+            transition: filter 0.8s ease, transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .slice-left img {
+            left: 0;
+        }
+
+        .slice-right img {
+            right: 0; /* Aligns right edge of image inside the right container mask */
+        }
+
+        /* --- THE LUXURY INTERACTION STATES --- */
+        /* Opposing vertical slice displacement */
+        .displace-card:hover .slice-left {
+            transform: translateY(-15px);
+        }
+
+        .displace-card:hover .slice-right {
+            transform: translateY(15px);
+        }
+
+        /* Kinetic zoom inside the offset slices */
+        .displace-card:hover img {
+            transform: scale(1.08);
+            filter: grayscale(0%) brightness(100%);
+        }
+
+        /* Avant-Garde Typography Tunnels */
+        .typography-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 140%;
+            text-align: center;
+            pointer-events: none;
+            z-index: 3;
+            mix-blend-mode: difference;
+        }
+
+        .card-title {
+            font-family: 'Times New Roman', serif;
+            font-size: 3.5rem;
+            font-weight: 300;
+            text-transform: uppercase;
+            letter-spacing: -0.02em;
+            line-height: 0.9;
+            opacity: 0.8;
+            transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), letter-spacing 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* Letter expansion on hover */
+        .displace-card:hover .card-title {
+            transform: scale(1.05);
+            letter-spacing: 0.08em;
+        }
+
+        .card-meta {
+            position: absolute;
+            bottom: -40px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: #555;
+            transition: color 0.5s ease;
+        }
+
+        .displace-card:hover .card-meta {
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="stage-wrapper">
+        
+        <div class="displace-card">
+            <div class="image-slice-container">
+                <div class="slice slice-left">
+                    <img src="https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?q=80&w=600&auto=format&fit=crop" alt="Abstract Art Texture">
+                </div>
+                <div class="slice slice-right">
+                    <img src="https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?q=80&w=600&auto=format&fit=crop" alt="Abstract Art Texture">
+                </div>
+            </div>
+            
+            <div class="typography-overlay">
+                <h2 class="card-title">Melt</h2>
+            </div>
+            
+            <div class="card-meta">
+                <span>Collection I</span>
+                <span>// 01</span>
+            </div>
+        </div>
+
+        <div class="displace-card">
+            <div class="image-slice-container">
+                <div class="slice slice-left">
+                    <img src="https://images.unsplash.com/photo-1541701494587-cb58502866ab?q=80&w=600&auto=format&fit=crop" alt="Fluid Textures">
+                </div>
+                <div class="slice slice-right">
+                    <img src="https://images.unsplash.com/photo-1541701494587-cb58502866ab?q=80&w=600&auto=format&fit=crop" alt="Fluid Textures">
+                </div>
+            </div>
+            
+            <div class="typography-overlay">
+                <h2 class="card-title">Vortex</h2>
+            </div>
+            
+            <div class="card-meta">
+                <span>Collection I</span>
+                <span>// 02</span>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Adding micro-inertia cursor tracking to bend the entire stage based on mouse position
+        const wrapper = document.querySelector('.stage-wrapper');
+        
+        window.addEventListener('mousemove', (e) => {
+            const xPercent = (e.clientX / window.innerWidth - 0.5) * 30; // Max 30px drift
+            const yPercent = (e.clientY / window.innerHeight - 0.5) * 30;
+            
+            // Subtly updates the whole structural layout grid based on mouse depth
+            wrapper.style.transform = `translate3d(${xPercent}px, ${yPercent}px, 0)`;
+            wrapper.style.transition = 'transform 0.5s cubic-bezier(0.25, 1, 0.5, 1)';
+        });
+    </script>
+</body>
+</html>

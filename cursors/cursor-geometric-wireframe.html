@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Geometric Wireframe Cursor</title>
+<style>
+  body,html{ margin:0; padding:0; background:#030305; color:#f5f5f7; height:100vh;
+    font-family:system-ui,sans-serif; overflow:hidden;
+    display:flex; flex-direction:column; justify-content:center; align-items:center; }
+  body.has-luxury-cursor, body.has-luxury-cursor *{ cursor:none !important; }
+
+  canvas{ position:fixed; top:0; left:0; width:100vw; height:100vh; pointer-events:none; z-index:9999; }
+
+  .brand{ font-size:4vw; font-weight:400; letter-spacing:.3em; text-transform:uppercase; opacity:.9; }
+  .brand-sub{ font-size:.7rem; font-weight:300; letter-spacing:.5em; color:rgba(255,255,255,.35);
+    text-transform:uppercase; margin-top:12px; }
+</style>
+</head>
+<body>
+
+<h1 class="brand" data-magnetic>Singularity</h1>
+<div class="brand-sub">Geometric Wireframe Cursor</div>
+
+<canvas id="wireframe-canvas"></canvas>
+
+<script>
+/**
+ * WireframeCursor — one configurable rotating-solid cursor engine.
+ * Replaces the cube / cube2 / cube3 / tesseract duplication: same idea,
+ * shipped once, with the good parts (velocity-driven chromatic split,
+ * magnetic capture on a target) exposed as options instead of copy-pasted
+ * files.
+ *
+ * new WireframeCursor(canvas, { shape: 'cube'|'tesseract', chromatic: true }).init()
+ */
+class WireframeCursor {
+  constructor(canvas, opts = {}) {
+    this.canvas = canvas;
+    this.opts = Object.assign({
+      shape: 'cube',       // 'cube' | 'tesseract'
+      size: 24,
+      chromatic: true,     // RGB split at speed, screen-blended
+      magnetTarget: '[data-magnetic]',
+      magnetScale: 1.8,
+    }, opts);
+
+    this.isTouch = window.matchMedia('(pointer: coarse)').matches;
+    this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.enabled = !this.isTouch;
+    this._resize = this._resize.bind(this);
+    this._onMove = this._onMove.bind(this);
+    this._loop = this._loop.bind(this);
+  }
+
+  init() {
+    if (!this.enabled) return this;
+    document.body.classList.add('has-luxury-cursor');
+    this.ctx = this.canvas.getContext('2d');
+
+    this.mouse = { x: innerWidth / 2, y: innerHeight / 2 };
+    this.pos = { ...this.mouse };
+    this.last = { ...this.mouse };
+    this.velocity = 0;
+    this.scale = 1;
+    this.targetScale = 1;
+    this.angles = { x: 0.3, y: 0.3, z: 0.1, xw: 0.2, yw: 0.2, zw: 0.1 };
+    this.momentum = { x: 0.006, y: 0.006, z: 0.003, xw: 0.004, yw: 0.003, zw: 0.001 };
+
+    this._buildGeometry();
+
+    window.addEventListener('resize', this._resize);
+    window.addEventListener('mousemove', this._onMove);
+    this._resize();
+
+    const target = document.querySelector(this.opts.magnetTarget);
+    if (target) {
+      target.addEventListener('mouseenter', () => this.targetScale = this.opts.magnetScale);
+      target.addEventListener('mouseleave', () => this.targetScale = 1);
+    }
+
+    this._loop();
+    return this;
+  }
+
+  _resize() {
+    this.canvas.width = innerWidth;
+    this.canvas.height = innerHeight;
+  }
+
+  _onMove(e) {
+    this.mouse.x = e.clientX;
+    this.mouse.y = e.clientY;
+  }
+
+  _buildGeometry() {
+    if (this.opts.shape === 'tesseract') {
+      this.vertices = [];
+      for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) for (const w of [-1, 1])
+        this.vertices.push({ x, y, z, w });
+      this.edges = [];
+      for (let i = 0; i < 16; i++) for (let j = i + 1; j < 16; j++) {
+        const a = this.vertices[i], b = this.vertices[j];
+        const diff = [a.x-b.x, a.y-b.y, a.z-b.z, a.w-b.w].filter(v => v !== 0).length;
+        if (diff === 1) this.edges.push([i, j]);
+      }
+    } else {
+      const s = 1;
+      this.vertices = [
+        {x:-s,y:-s,z:-s},{x:s,y:-s,z:-s},{x:s,y:s,z:-s},{x:-s,y:s,z:-s},
+        {x:-s,y:-s,z:s},{x:s,y:-s,z:s},{x:s,y:s,z:s},{x:-s,y:s,z:s},
+      ];
+      this.edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+    }
+  }
+
+  _project(v, a) {
+    // rotate xy, xz always; add xw/yw/zw hyper-rotation if the vertex has a w component
+    let { x, y, z, w = 0 } = v;
+
+    if (w !== 0) {
+      let c = Math.cos(a.xw), s = Math.sin(a.xw);
+      [x, w] = [x*c - w*s, x*s + w*c];
+      c = Math.cos(a.yw); s = Math.sin(a.yw);
+      [y, w] = [y*c - w*s, y*s + w*c];
+      c = Math.cos(a.zw); s = Math.sin(a.zw);
+      [z, w] = [z*c - w*s, z*s + w*c];
+    }
+
+    let c = Math.cos(a.x), s = Math.sin(a.x);
+    [y, z] = [y*c - z*s, y*s + z*c];
+    c = Math.cos(a.y); s = Math.sin(a.y);
+    [x, z] = [x*c + z*s, -x*s + z*c];
+    c = Math.cos(a.z); s = Math.sin(a.z);
+    [x, y] = [x*c - y*s, x*s + y*c];
+
+    const wPersp = w !== 0 ? 1 / (2 - w) : 1;
+    x *= wPersp; y *= wPersp; z *= wPersp;
+
+    const persp = 220 / (220 + z * this.opts.size);
+    return { x: x * this.opts.size * persp, y: y * this.opts.size * persp };
+  }
+
+  _drawMesh(color, offset) {
+    const ctx = this.ctx;
+    const pts = this.vertices.map(v => this._project(v, this.angles));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = this.targetScale > 1 ? 2 : 1.4;
+    this.edges.forEach(([i, j]) => {
+      ctx.beginPath();
+      ctx.moveTo(this.pos.x + pts[i].x * this.scale + offset, this.pos.y + pts[i].y * this.scale + offset);
+      ctx.lineTo(this.pos.x + pts[j].x * this.scale + offset, this.pos.y + pts[j].y * this.scale + offset);
+      ctx.stroke();
+    });
+  }
+
+  _loop() {
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+    const ease = this.reducedMotion ? 1 : 0.15;
+    const dx = this.mouse.x - this.pos.x, dy = this.mouse.y - this.pos.y;
+    this.pos.x += dx * ease; this.pos.y += dy * ease;
+    this.velocity = Math.sqrt(dx*dx + dy*dy);
+
+    if (!this.reducedMotion) {
+      this.angles.x += this.momentum.x + dy * 0.0006;
+      this.angles.y += this.momentum.y + dx * 0.0006;
+      this.angles.z += this.momentum.z;
+      this.angles.xw += this.momentum.xw;
+      this.angles.yw += this.momentum.yw;
+      this.angles.zw += this.momentum.zw;
+    }
+
+    this.scale += (this.targetScale - this.scale) * 0.2;
+
+    const split = this.opts.chromatic && !this.reducedMotion ? Math.min(this.velocity * 0.25, 14) : 0;
+    if (split > 0.3) {
+      ctx.globalCompositeOperation = 'screen';
+      this._drawMesh('rgba(0,242,255,0.75)', split);
+      this._drawMesh('rgba(255,0,85,0.75)', -split);
+      this._drawMesh('rgba(255,255,255,0.3)', 0);
+      ctx.globalCompositeOperation = 'source-over';
+    } else {
+      this._drawMesh('rgba(255,255,255,0.5)', 0);
+    }
+
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(this.pos.x, this.pos.y, 1.5, 0, Math.PI*2);
+    ctx.fill();
+
+    this.raf = requestAnimationFrame(this._loop);
+  }
+
+  destroy() {
+    if (!this.enabled) return;
+    cancelAnimationFrame(this.raf);
+    window.removeEventListener('resize', this._resize);
+    window.removeEventListener('mousemove', this._onMove);
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    document.body.classList.remove('has-luxury-cursor');
+  }
+}
+
+new WireframeCursor(document.getElementById('wireframe-canvas'), { shape: 'tesseract' }).init();
+</script>
+</body>
+</html>

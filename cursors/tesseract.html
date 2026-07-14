@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Tesseract Engine // Volumetric Hyper-Spatial Matrix</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            background-color: #020204;
+            color: #f5f5f7;
+            font-family: 'Times New Roman', Times, serif;
+            height: 100vh;
+            overflow: hidden;
+            cursor: none; /* Obliterates the default system mouse pointer */
+            user-select: none;
+        }
+
+        /* Technical Telemetry Dashboard Overlay */
+        .telemetry-deck {
+            position: fixed;
+            bottom: 40px;
+            left: 40px;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: 0.65rem;
+            font-weight: 300;
+            letter-spacing: 4px;
+            color: rgba(255, 255, 255, 0.2);
+            pointer-events: none;
+            line-height: 2;
+            text-transform: uppercase;
+            z-index: 100;
+        }
+
+        /* High-Frequency Vector Canvas Engine Layer */
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 99999;
+        }
+
+        /* Editorial Style Layout Surface */
+        .editorial-viewport {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 5;
+            position: relative;
+        }
+
+        .mora-brand {
+            font-size: 5.5vw;
+            font-weight: 400;
+            letter-spacing: 0.35em;
+            margin: 0;
+            color: #ffffff;
+            opacity: 0.95;
+            text-transform: uppercase;
+            text-decoration: none;
+        }
+
+        .mora-sub {
+            font-family: system-ui, sans-serif;
+            font-size: 0.7rem;
+            font-weight: 300;
+            letter-spacing: 0.65em;
+            margin-top: 15px;
+            color: rgba(255, 255, 255, 0.3);
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="telemetry-deck" id="telemetry">
+        ENGINE // VOLUMETRIC_TESSERACT_4D<br>
+        PROJECTION // HYPER_SPATIAL_W<br>
+        RENDER_MODE // SOLID_FACESET<br>
+        VELOCITY // 0.0000
+    </div>
+
+    <div class="editorial-viewport">
+        <h1 class="mora-brand">TESSERACT</h1>
+        <div class="mora-sub">Géométrie Hyper-Spatiale Volumétrique</div>
+    </div>
+
+    <canvas id="tesseract-canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('tesseract-canvas');
+        const ctx = canvas.getContext('2d');
+        const telemetry = document.getElementById('telemetry');
+
+        let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        let crystal = { x: mouse.x, y: mouse.y };
+        let velocity = 0;
+
+        // --- 4D TESSERACT VERTEX MATRIX ---
+        // 16 Core Nodes tracking four-dimensional Cartesian space coordinates [X, Y, Z, W]
+        const vertices4D = [];
+        for (let x of [-1, 1]) {
+            for (let y of [-1, 1]) {
+                for (let z of [-1, 1]) {
+                    for (let w of [-1, 1]) {
+                        vertices4D.push({x, y, z, w});
+                    }
+                }
+            }
+        }
+
+        // Map the 24 individual 2D square face sets that wrap a 4D hypercube volume structure
+        const faces4D = [];
+        for (let dim1 = 0; dim1 < 4; dim1++) {
+            for (let dim2 = dim1 + 1; dim2 < 4; dim2++) {
+                for (let val1 of [-1, 1]) {
+                    for (let val2 of [-1, 1]) {
+                        // Find the 4 vertices that match this face configuration template
+                        let faceIndices = [];
+                        for (let i = 0; i < 16; i++) {
+                            let coords = [vertices4D[i].x, vertices4D[i].y, vertices4D[i].z, vertices4D[i].w];
+                            if (coords[dim1] === val1 && coords[dim2] === val2) {
+                                faceIndices.push(i);
+                            }
+                        }
+                        // Rearrange indices into a proper cyclic perimeter layout loop sequence (0 -> 1 -> 3 -> 2)
+                        let temp = faceIndices[2];
+                        faceIndices[2] = faceIndices[3];
+                        faceIndices[3] = temp;
+                        faces4D.push(faceIndices);
+                    }
+                }
+            }
+        }
+
+        // Hyper-spatial angular tracking registers
+        let currentAngles = { xy: 0.3, xz: 0.2, xw: 0.4, yw: 0.3, zw: 0.1 };
+        let hyperMomentum = { xy: 0.003, xz: 0.002, xw: 0.005, yw: 0.004, zw: 0.001 };
+
+        // Scale physics profiles for breathing cycles and tactical actions
+        let baseRadius = 26;
+        let scaleState = 1.0;
+        let targetScaleState = 1.0;
+        let isHoldingClick = false;
+        let respirationTimer = 0;
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            ctx.setTransform(1, 0, 0, 1, 0, 0); 
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        window.addEventListener('mousemove', e => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+
+        // --- ADVANCED FOUR-DIMENSIONAL INTERACTION HOOKS ---
+        window.addEventListener('mousedown', () => {
+            isHoldingClick = true;
+            targetScaleState = 0.42; // Volumetric Implosion State (Collapses spatial mesh inward tightly)
+
+            // Inject sharp rotational torque tumbling specifically across the 4W hyperplanes
+            hyperMomentum.xw += (Math.random() - 0.5) * 0.16;
+            hyperMomentum.yw += (Math.random() - 0.5) * 0.16;
+            hyperMomentum.zw += (Math.random() - 0.5) * 0.12;
+            hyperMomentum.xy += (Math.random() - 0.5) * 0.08;
+        });
+
+        window.addEventListener('mouseup', () => {
+            isHoldingClick = false;
+            targetScaleState = 1.0; // Instantly release spatial tension back to balanced ranges
+
+            // Micro counter-recoil kickback mimicking physical spring behavior inside dimensions
+            hyperMomentum.xw *= -0.4;
+            hyperMomentum.yw *= -0.4;
+        });
+
+        // 4D Core Engine Projection: Maps 4D [X,Y,Z,W] -> 3D Space -> 2D Screen
+        function transform4D(vertex, angles) {
+            let x = vertex.x;
+            let y = vertex.y;
+            let z = vertex.z;
+            let w = vertex.w;
+
+            // 1. Rotate in the XW Hyperplane Matrix
+            let cosXW = Math.cos(angles.xw), sinXW = Math.sin(angles.xw);
+            let x_xw = x * cosXW - w * sinXW;
+            let w_xw = x * sinXW + w * cosXW;
+
+            // 2. Rotate in the YW Hyperplane Matrix
+            let cosYW = Math.cos(angles.yw), sinYW = Math.sin(angles.yw);
+            let y_yw = y * cosYW - w_xw * sinYW;
+            let w_yw = y * sinYW + w_xw * cosYW;
+
+            // 3. Rotate in the ZW Hyperplane Matrix
+            let cosZW = Math.cos(angles.zw), sinZW = Math.sin(angles.zw);
+            let z_zw = z * cosZW - w_yw * sinZW;
+            let w_yw2 = z * sinZW + w_yw * cosZW;
+
+            // 4. Rotate in the XY Plane Matrix
+            let cosXY = Math.cos(angles.xy), sinXY = Math.sin(angles.xy);
+            let x_xy = x_xw * cosXY - y_yw * sinXY;
+            let y_xy = x_xw * sinXY + y_yw * cosXY;
+
+            // 5. Rotate in the XZ Plane Matrix
+            let cosXZ = Math.cos(angles.xz), sinXZ = Math.sin(angles.xz);
+            let x_xz = x_xy * cosXZ - z_zw * sinXZ;
+            let z_xz = x_xy * sinXZ + z_zw * cosXZ;
+
+            return { x: x_xz, y: y_xy, z: z_xz, w: w_yw2 };
+        }
+
+        function runEngine() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Spatial Translation Easing (Heavy Damped Physics Follow Track)
+            const dX = mouse.x - crystal.x;
+            const dY = mouse.y - crystal.y;
+            crystal.x += dX * 0.13;
+            crystal.y += dY * 0.13;
+
+            velocity = Math.sqrt(dX * dX + dY * dY);
+
+            // 2. Trajectory Velocity Vector Torque Feed
+            if (velocity > 1.5 && !isHoldingClick) {
+                hyperMomentum.xy += dX * 0.0003;
+                hyperMomentum.xz += dY * 0.0003;
+                hyperMomentum.xw += dY * 0.0004;
+                hyperMomentum.yw += dX * 0.0004;
+            }
+
+            // High-fidelity architectural decay dampening coefficients
+            const activeDecay = isHoldingClick ? 0.96 : 0.93;
+            hyperMomentum.xy = (hyperMomentum.xy * activeDecay) + (0.004 * (1 - activeDecay));
+            hyperMomentum.xz = (hyperMomentum.xz * activeDecay) + (0.003 * (1 - activeDecay));
+            hyperMomentum.xw = (hyperMomentum.xw * activeDecay) + (0.006 * (1 - activeDecay));
+            hyperMomentum.yw = (hyperMomentum.yw * activeDecay) + (0.005 * (1 - activeDecay));
+            hyperMomentum.zw = (hyperMomentum.zw * activeDecay) + (0.002 * (1 - activeDecay));
+
+            // Accumulate absolute orientation ticks
+            currentAngles.xy += hyperMomentum.xy;
+            currentAngles.xz += hyperMomentum.xz;
+            currentAngles.xw += hyperMomentum.xw;
+            currentAngles.yw += hyperMomentum.yw;
+            currentAngles.zw += hyperMomentum.zw;
+
+            // 3. Process Expansion / Contraction Breathing Logic
+            respirationTimer += 0.045;
+            let breatheOffset = isHoldingClick ? 0 : Math.sin(respirationTimer) * 0.08;
+
+            scaleState += (targetScaleState - scaleState) * 0.22;
+            const finalDynamicScale = baseRadius * (scaleState + breatheOffset);
+
+            // Update Analytical Telemetry Deck Strings
+            telemetry.innerHTML = `ENGINE // VOLUMETRIC_TESSERACT_4D<br>PROJECTION // HYPER_SPATIAL_W<br>STATE // ${isHoldingClick ? '<span style="color:#ffffff">IMPLOSION_LOCK</span>' : 'EQUILIBRIUM'}<br>VELOCITY // ${velocity.toFixed(4)}`;
+
+            // 4. GENERATE AND INTERPOLATE INTERMEDIATE 4D STATES
+            // Map raw 4D vectors to intermediate rotated space frames
+            const rotatedVertices = vertices4D.map(v => transform4D(v, currentAngles));
+
+            // Map full intermediate 3D spaces into structural 2D screen coordinate pixels
+            const projectedPoints = rotatedVertices.map(v => {
+                const distance4D = 2.0;
+                const factor3D = 1 / (distance4D - v.w);
+                
+                let x3D = v.x * factor3D;
+                let y3D = v.y * factor3D;
+                let z3D = v.z * factor3D;
+
+                const distance3D = 2.5;
+                const factor2D = distance3D / (distance3D + z3D);
+
+                return {
+                    x: crystal.x + x3D * finalDynamicScale * factor2D * 3.5,
+                    y: crystal.y + y3D * finalDynamicScale * factor2D * 3.5
+                };
+            });
+
+            // 5. SORT FACES BY HYPER-DEPTH PROFILE (Real-Time 4D Depth Occlusion Sorting)
+            const sortedFaces = faces4D.map((face, index) => {
+                // Compute average depth indicators based on W and Z values
+                let avgW = (rotatedVertices[face[0]].w + rotatedVertices[face[1]].w + rotatedVertices[face[2]].w + rotatedVertices[face[3]].w) / 4;
+                let avgZ = (rotatedVertices[face[0]].z + rotatedVertices[face[1]].z + rotatedVertices[face[2]].z + rotatedVertices[face[3]].z) / 4;
+                return { face, avgW, avgZ };
+            }).sort((a, b) => a.avgW - b.avgW || a.avgZ - b.avgZ); // Sort systematically from deep background up to foreground layer frames
+
+            // 6. RENDER VOLUMETRIC FACESETS AND WIREFRAME CONSTRAINTS
+            sortedFaces.forEach(item => {
+                const f = item.face;
+                
+                // Draw filled architectural panel surfaces
+                ctx.beginPath();
+                ctx.moveTo(projectedPoints[f[0]].x, projectedPoints[f[0]].y);
+                ctx.lineTo(projectedPoints[f[1]].x, projectedPoints[f[1]].y);
+                ctx.lineTo(projectedPoints[f[2]].x, projectedPoints[f[2]].y);
+                ctx.lineTo(projectedPoints[f[3]].x, projectedPoints[f[3]].y);
+                ctx.closePath();
+
+                // Dynamic light opacity: elements closer along the W hyperplane axis catch more ambient density reflection
+                let depthOpacity = Math.max(0.01, Math.min(0.07, (item.avgW + 1) * 0.04));
+                ctx.fillStyle = `rgba(255, 255, 255, ${isHoldingClick ? depthOpacity * 1.5 : depthOpacity})`;
+                ctx.fill();
+
+                // Draw crisp structural wireframe borders around the shaded panels
+                ctx.strokeStyle = isHoldingClick ? 'rgba(255, 255, 255, 0.45)' : 'rgba(255, 255, 255, 0.18)';
+                ctx.lineWidth = isHoldingClick ? 0.75 : 1;
+                ctx.stroke();
+            });
+
+            // 7. STATIC EPICENTER GRAVITY POINT AT CENTER OF MASS
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(crystal.x, crystal.y, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            requestAnimationFrame(runEngine);
+        }
+
+        // Ignite Runtime Interaction Core Engine Loop
+        runEngine();
+    </script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Avant-Garde Luxury Interaction</title>
+    <style>
+        /* Base Setup - Hiding the default cursor */
+        body, html {
+            margin: 0;
+            padding: 0;
+            background-color: #0a0a0a;
+            color: #ffffff;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: none; /* Crucial for custom cursors */
+            overflow: hidden;
+        }
+
+        /* The Custom Cursor */
+        .cursor {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 20px;
+            height: 20px;
+            background-color: #ffffff;
+            border-radius: 50%;
+            pointer-events: none; /* Ensures the cursor doesn't block clicks */
+            transform: translate(-50%, -50%);
+            z-index: 9999;
+            
+            /* The Magic: Inverts colors of whatever is beneath it */
+            mix-blend-mode: difference;
+            
+            /* Smooth transitions for states (growing/shrinking) */
+            transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1), 
+                        height 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* State class added via JavaScript when hovering a target */
+        .cursor.is-hovering {
+            width: 120px;
+            height: 120px;
+        }
+
+        /* High-End Typography */
+        .hero-text {
+            font-size: 8rem;
+            font-weight: 700;
+            letter-spacing: -0.04em;
+            text-transform: uppercase;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hover-target {
+            padding: 0 20px;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- The Custom Cursor Element -->
+    <div class="cursor" id="custom-cursor"></div>
+
+    <!-- The Page Content -->
+    <h1 class="hero-text">
+        <span class="hover-target">Bespoke</span>
+    </h1>
+
+    <script>
+        const cursor = document.getElementById('custom-cursor');
+        const hoverTargets = document.querySelectorAll('.hover-target');
+        
+        // Variables for Linear Interpolation (Lerp)
+        let mouseX = window.innerWidth / 2;
+        let mouseY = window.innerHeight / 2;
+        let cursorX = window.innerWidth / 2;
+        let cursorY = window.innerHeight / 2;
+
+        // Track the raw mouse position
+        window.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+
+        // The animation loop that creates the "heavy", smooth follow effect
+        function animateCursor() {
+            // Lerp formula: current + (target - current) * speed
+            // The 0.15 dictates the "lag" or weight of the cursor
+            cursorX += (mouseX - cursorX) * 0.15;
+            cursorY += (mouseY - cursorY) * 0.15;
+            
+            // Apply the calculated position
+            cursor.style.transform = `translate(${cursorX - 10}px, ${cursorY - 10}px)`; // -10 to center the 20px dot
+            
+            requestAnimationFrame(animateCursor);
+        }
+        
+        // Start the physics loop
+        animateCursor();
+
+        // Add the expanding effect when hovering over specific elements
+        hoverTargets.forEach(target => {
+            target.addEventListener('mouseenter', () => {
+                cursor.classList.add('is-hovering');
+            });
+            target.addEventListener('mouseleave', () => {
+                cursor.classList.remove('is-hovering');
+            });
+        });
+    </script>
+</body>
+</html>

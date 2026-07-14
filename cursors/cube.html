@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dimensional Hypercube Interface</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            background-color: #020203;
+            color: #ffffff;
+            font-family: 'Courier New', Courier, monospace;
+            height: 100vh;
+            overflow: hidden;
+            cursor: none; /* Obliterates the operating system cursor */
+        }
+
+        /* Ambient spatial coordinates tracking display */
+        .telemetry-overlay {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            font-size: 0.75rem;
+            letter-spacing: 2px;
+            color: rgba(255, 255, 255, 0.2);
+            pointer-events: none;
+            line-height: 1.6;
+            z-index: 1;
+        }
+
+        /* The Main Interaction Screen Layer */
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 99999;
+        }
+
+        .portal-core {
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            position: relative;
+        }
+
+        .void-trigger {
+            font-size: 1.5rem;
+            font-weight: 400;
+            letter-spacing: 12px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 24px 48px;
+            background: transparent;
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .void-trigger:hover {
+            color: #ffffff;
+            border-color: #ffffff;
+            background: rgba(255, 255, 255, 0.03);
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="telemetry-overlay" id="telemetry">
+        SYS.LOC: [0.000, 0.000]<br>
+        V_VEC:  0.0000<br>
+        DIM_ST: 3D_MATRIX
+    </div>
+
+    <div class="portal-core">
+        <button class="void-trigger">BREACH</button>
+    </div>
+
+    <!-- The Singular Canvas rendering both the structural image asset and its physical effects -->
+    <canvas id="hyper-canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('hyper-canvas');
+        const ctx = canvas.getContext('2d');
+        const telemetry = document.getElementById('telemetry');
+        const trigger = document.querySelector('.void-trigger');
+
+        let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        let cursor = { x: mouse.x, y: mouse.y };
+        let lastCursor = { x: mouse.x, y: mouse.y };
+        let velocity = 0;
+
+        // 3D Crystal Core Vertices Configuration
+        const size = 25;
+        let vertices = [
+            {x: -size, y: -size, z: -size}, {x: size, y: -size, z: -size},
+            {x: size, y: size, z: -size},   {x: -size, y: size, z: -size},
+            {x: -size, y: -size, z: size},  {x: size, y: -size, z: size},
+            {x: size, y: size, z: size},    {x: -size, y: size, z: size}
+        ];
+
+        // Structural connection layout for the hypercube image
+        const edges = [
+            [0,1], [1,2], [2,3], [3,0], // Back face
+            [4,5], [5,6], [6,7], [7,4], // Front face
+            [0,4], [1,5], [2,6], [3,7]  // Connector bars
+        ];
+
+        let angles = { x: 0, y: 0, z: 0 };
+        let targetRotationSpeed = { x: 0.01, y: 0.01 };
+        let spaceExpansion = 1;
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        window.addEventListener('mousemove', e => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+
+        // Interactive event warping geometry states
+        trigger.addEventListener('mouseenter', () => { spaceExpansion = 2.5; });
+        trigger.addEventListener('mouseleave', () => { spaceExpansion = 1; });
+
+        // High-precision 3D rotation projection formulas
+        function rotateX(pt, angle) {
+            let rad = angle;
+            let cos = Math.cos(rad), sin = Math.sin(rad);
+            return { x: pt.x, y: pt.y * cos - pt.z * sin, z: pt.y * sin + pt.z * cos };
+        }
+
+        function rotateY(pt, angle) {
+            let rad = angle;
+            let cos = Math.cos(rad), sin = Math.sin(rad);
+            return { x: pt.x * cos + pt.z * sin, y: pt.y, z: -pt.x * sin + pt.z * cos };
+        }
+
+        function rotateZ(pt, angle) {
+            let rad = angle;
+            let cos = Math.cos(rad), sin = Math.sin(rad);
+            return { x: pt.x * cos - pt.y * sin, y: pt.x * sin + pt.y * cos, z: pt.z };
+        }
+
+        function project(pt) {
+            // Perspective focal mapping factor
+            let distance = 200;
+            let f = distance / (distance + pt.z);
+            return { x: pt.x * f, y: pt.y * f };
+        }
+
+        function runtime() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Compute Physics Metrics
+            cursor.x += (mouse.x - cursor.x) * 0.15;
+            cursor.y += (mouse.y - cursor.y) * 0.15;
+
+            const dX = cursor.x - lastCursor.x;
+            const dY = cursor.y - lastCursor.y;
+            velocity = Math.sqrt(dX * dX + dY * dY);
+
+            // Dynamically spin the asset dimensions proportional to directional velocity
+            angles.x += targetRotationSpeed.x + (dY * 0.005);
+            angles.y += targetRotationSpeed.y + (dX * 0.005);
+            angles.z += 0.005;
+
+            // Compute data readouts for telemetry UI
+            telemetry.innerHTML = `SYS.LOC: [${Math.floor(cursor.x)}, ${Math.floor(cursor.y)}]<br>V_VEC:  ${velocity.toFixed(4)}<br>DIM_ST: ${velocity > 15 ? '4D_HYPER_WARP' : '3D_MATRIX_CORE'}`;
+
+            // 2. Render Interactive Spatial Grid Distortion
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.02)';
+            ctx.lineWidth = 1;
+            const gridDensity = 60;
+            for(let x = 0; x < canvas.width; x += gridDensity) {
+                ctx.beginPath();
+                for(let y = 0; y < canvas.height; y += 10) {
+                    // Calculate node distance from custom crystal cursor
+                    let dist = Math.sqrt((x - cursor.x)**2 + (y - cursor.y)**2);
+                    let warp = Math.max(0, (120 - dist) * 0.25) * (velocity * 0.1);
+                    let angle = Math.atan2(y - cursor.y, x - cursor.x);
+                    
+                    // Pull the ambient page framework toward the moving cursor coordinate
+                    let finalX = x - Math.cos(angle) * warp;
+                    if(y === 0) ctx.moveTo(finalX, y); else ctx.lineTo(finalX, y);
+                }
+                ctx.stroke();
+            }
+
+            // 3. Process, Project, and Render the Custom Geometric Instrument
+            let transformed = vertices.map(pt => {
+                // Apply spatial expansion multipliers and mass distortion scale
+                let scalar = spaceExpansion * (1 + velocity * 0.02);
+                let scaledPt = { x: pt.x * scalar, y: pt.y * (scalar * (1 - velocity*0.01)), z: pt.z * scalar };
+                let r = rotateX(scaledPt, angles.x);
+                r = rotateY(r, angles.y);
+                r = rotateZ(r, angles.z);
+                return project(r);
+            });
+
+            // Draw Kinetic Vector Tail Connections
+            if (velocity > 2) {
+                ctx.beginPath();
+                ctx.moveTo(cursor.x, cursor.y);
+                ctx.lineTo(lastCursor.x - (dX * 1.5), lastCursor.y - (dY * 1.5));
+                ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(velocity * 0.02, 0.15)})`;
+                ctx.lineWidth = 2 + velocity * 0.2;
+                ctx.stroke();
+            }
+
+            // Render Core Structural Lines
+            ctx.lineWidth = spaceExpansion > 1 ? 2 : 1.5;
+            edges.forEach(edge => {
+                let p1 = transformed[edge[0]];
+                let p2 = transformed[edge[1]];
+
+                ctx.beginPath();
+                ctx.moveTo(cursor.x + p1.x, cursor.y + p1.y);
+                ctx.lineTo(cursor.x + p2.x, cursor.y + p2.y);
+                
+                // Color dynamically intensifies and shifts opacity based on physical energy vectors
+                ctx.strokeStyle = spaceExpansion > 1 
+                    ? `rgba(255, 255, 255, 0.9)` 
+                    : `rgba(255, 255, 255, ${0.4 + (velocity * 0.02)})`;
+                ctx.stroke();
+            });
+
+            // Render Precision Vector Anchor Dots
+            ctx.fillStyle = '#ffffff';
+            transformed.forEach(pt => {
+                ctx.beginPath();
+                ctx.arc(cursor.x + pt.x, cursor.y + pt.y, spaceExpansion > 1 ? 3 : 1.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Cache vectors
+            lastCursor.x = cursor.x;
+            lastCursor.y = cursor.y;
+
+            requestAnimationFrame(runtime);
+        }
+
+        // Fire Matrix Engine
+        runtime();
+    </script>
+</body>
+</html>

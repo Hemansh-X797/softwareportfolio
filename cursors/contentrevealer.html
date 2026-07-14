@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <style>
+        body { margin: 0; background: #0c0c0e; height: 100vh; cursor: none; display: flex; flex-direction: column; justify-content: center; align-items: center; font-family: sans-serif; }
+        
+        .project-list { width: 60%; }
+        .project-item {
+            padding: 30px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            color: #777;
+            font-size: 2.5rem;
+            text-transform: uppercase;
+            font-weight: 700;
+            transition: color 0.3s;
+        }
+        .project-item:hover { color: #fff; }
+
+        /* The Viewport Cursor Container */
+        .cursor-viewport {
+            position: fixed;
+            top: 0; left: 0;
+            width: 0px; height: 0px;
+            background: #fff;
+            border-radius: 0px; /* Square/Rectangle profile */
+            pointer-events: none;
+            z-index: 9999;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transform: translate(-50%, -50%);
+            transition: width 0.4s cubic-bezier(0.76, 0, 0.24, 1), 
+                        height 0.4s cubic-bezier(0.76, 0, 0.24, 1);
+        }
+
+        .cursor-viewport.active {
+            width: 140px;
+            height: 60px;
+            border-radius: 30px;
+        }
+
+        .cursor-text {
+            color: #000;
+            font-size: 0.75rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.3s ease;
+        }
+
+        .cursor-viewport.active .cursor-text {
+            opacity: 1;
+            transform: translateY(0);
+            transition-delay: 0.15s;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="cursor-viewport" id="viewport-cursor">
+        <span class="cursor-text" id="cursor-inner-text">VIEW</span>
+    </div>
+
+    <div class="project-list">
+        <div class="project-item" data-text="PLAY CASE">Aether Lab</div>
+        <div class="project-item" data-text="VISIT SITE">Vortex Corp</div>
+        <div class="project-item" data-text="DISCOVER">Zion Protocol</div>
+    </div>
+
+    <script>
+        const cursor = document.getElementById('viewport-cursor');
+        const cursorText = document.getElementById('cursor-inner-text');
+        const items = document.querySelectorAll('.project-item');
+
+        let mouse = { x: window.innerWidth/2, y: window.innerHeight/2 };
+        let current = { x: mouse.x, y: mouse.y };
+
+        window.addEventListener('mousemove', e => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+
+        items.forEach(item => {
+            item.addEventListener('mouseenter', (e) => {
+                // Pull custom content dynamically from data attributes
+                cursorText.innerText = e.target.getAttribute('data-text');
+                cursor.classList.add('active');
+            });
+            item.addEventListener('mouseleave', () => {
+                cursor.classList.remove('active');
+            });
+        });
+
+        function syncLoop() {
+            current.x += (mouse.x - current.x) * 0.1;
+            current.y += (mouse.y - current.y) * 0.1;
+            
+            cursor.style.transform = `translate3d(${current.x}px, ${current.y}px, 0) translate(-50%, -50%)`;
+            requestAnimationFrame(syncLoop);
+        }
+        syncLoop();
+    </script>
+</body>
+</html>

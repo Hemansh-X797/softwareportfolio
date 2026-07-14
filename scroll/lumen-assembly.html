@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Lumen — Assembly 002</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0A0C;
+    --bg-deep:#050506;
+    --gold:#CBA135;
+    --gold-dim:rgba(203,161,53,0.4);
+    --cream:#F2EFEA;
+    --muted:#8A8D93;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    background:radial-gradient(ellipse at 50% 30%, #121214 0%, var(--bg) 55%, var(--bg-deep) 100%);
+    color:var(--cream); font-family:'Inter',sans-serif; overflow-x:hidden;
+  }
+  #canvas-wrap{ position:fixed; inset:0; z-index:1; }
+  #canvas-wrap canvas{ display:block; width:100%; height:100%; }
+  .vignette{
+    position:fixed; inset:0; z-index:2; pointer-events:none;
+    background:radial-gradient(ellipse at center, transparent 40%, var(--bg-deep) 135%);
+  }
+  #leader-svg{ position:fixed; inset:0; z-index:5; pointer-events:none; width:100%; height:100%; }
+  #leader-svg line{ stroke:var(--gold); stroke-width:1; opacity:0.8; }
+  #leader-svg circle{ fill:var(--gold); }
+
+  .content{ position:relative; z-index:4; }
+  nav{
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:flex; justify-content:space-between; align-items:center;
+    padding:28px 48px; font-family:'JetBrains Mono',monospace; font-size:12px;
+    letter-spacing:0.08em; text-transform:uppercase; color:var(--muted);
+  }
+  nav .mark{ color:var(--cream); font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:15px; text-transform:none; letter-spacing:0.02em; }
+
+  section{
+    min-height:100vh; display:flex; flex-direction:column; justify-content:center;
+    padding:0 48px; position:relative;
+  }
+  .facet-label{
+    font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.15em;
+    text-transform:uppercase; color:var(--gold); margin-bottom:18px;
+    opacity:0; transform:translateY(14px); transition:opacity 0.9s ease, transform 0.9s ease;
+  }
+  h1.hero{
+    font-family:'Space Grotesk',sans-serif; font-weight:500; font-size:clamp(42px,8vw,108px);
+    line-height:1.0; letter-spacing:-0.01em; max-width:15ch;
+    opacity:0; transform:translateY(24px); transition:opacity 1.1s ease, transform 1.1s ease;
+  }
+  h1.hero span{ color:var(--gold); }
+  .lede{
+    font-size:15px; line-height:1.7; color:var(--muted); max-width:34ch; margin-top:26px;
+    opacity:0; transform:translateY(18px); transition:opacity 1s ease 0.15s, transform 1s ease 0.15s;
+  }
+  h2.facet-title{
+    font-family:'Space Grotesk',sans-serif; font-weight:500; font-size:clamp(28px,4.5vw,48px);
+    max-width:14ch; opacity:0; transform:translateY(20px);
+    transition:opacity 0.9s ease, transform 0.9s ease;
+  }
+  .in-view .facet-label, .in-view .hero, .in-view .lede, .in-view .facet-title{
+    opacity:1; transform:translateY(0);
+  }
+  .right-align{ align-items:flex-end; text-align:right; }
+  .index-num{
+    font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--muted);
+    position:absolute; top:44px; right:48px; letter-spacing:0.1em;
+  }
+  .scroll-cue{
+    position:absolute; bottom:40px; left:48px; font-family:'JetBrains Mono',monospace;
+    font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted);
+    display:flex; align-items:center; gap:10px;
+  }
+  .scroll-cue .line{ width:1px; height:32px; background:var(--gold-dim); position:relative; overflow:hidden; }
+  .scroll-cue .line::after{
+    content:''; position:absolute; top:-100%; left:0; width:100%; height:100%;
+    background:var(--gold); animation:scrollpulse 2s ease-in-out infinite;
+  }
+  @keyframes scrollpulse{ 0%{top:-100%;} 60%{top:100%;} 100%{top:100%;} }
+
+  #rail{
+    position:fixed; right:44px; top:50%; transform:translateY(-50%); z-index:10;
+    display:flex; flex-direction:column; gap:14px;
+  }
+  #rail .dot{ width:6px; height:6px; border-radius:50%; background:rgba(242,239,234,0.18); transition:background 0.4s, transform 0.4s; }
+  #rail .dot.active{ background:var(--gold); transform:scale(1.5); }
+
+  #callouts{ position:fixed; inset:0; z-index:6; pointer-events:none; }
+  .callout{
+    position:absolute; width:200px; font-family:'JetBrains Mono',monospace;
+    font-size:11px; color:var(--cream); opacity:0; transition:opacity 0.3s ease;
+    border-left:1px solid var(--gold); padding-left:12px;
+  }
+  .callout .c-title{
+    font-family:'Space Grotesk',sans-serif; font-size:14px; font-weight:500;
+    color:var(--gold); margin-bottom:8px; letter-spacing:0.01em;
+  }
+  .callout .c-row{
+    display:flex; justify-content:space-between; padding:3px 0;
+    border-top:0.5px solid rgba(203,161,53,0.15); color:var(--muted);
+  }
+  .callout .c-row span:last-child{ color:var(--cream); }
+
+  footer{
+    padding:120px 48px 60px; text-align:center;
+    font-family:'Space Grotesk',sans-serif; font-size:clamp(26px,4vw,42px); font-weight:500;
+  }
+  footer .sub{
+    display:block; margin-top:18px; font-family:'JetBrains Mono',monospace;
+    font-size:12px; color:var(--muted); letter-spacing:0.1em;
+  }
+  @media (max-width:720px){
+    #rail{ display:none; }
+    .callout{ width:150px; font-size:10px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas-wrap"></div>
+<div class="vignette"></div>
+<svg id="leader-svg"></svg>
+<div id="callouts"></div>
+
+<nav>
+  <span class="mark">Lumen — Assembly 002</span>
+  <span>Scroll to disassemble ↓</span>
+</nav>
+
+<div id="rail">
+  <div class="dot" data-i="0"></div>
+  <div class="dot" data-i="1"></div>
+  <div class="dot" data-i="2"></div>
+  <div class="dot" data-i="3"></div>
+  <div class="dot" data-i="4"></div>
+  <div class="dot" data-i="5"></div>
+</div>
+
+<div class="content">
+
+  <section id="s0">
+    <div class="facet-label">Assembly — 002</div>
+    <h1 class="hero">Every part<br>earns its <span>place.</span></h1>
+    <p class="lede">Scroll and the whole machine comes apart — down to what each piece is rated for, and why it's shaped that way.</p>
+    <div class="scroll-cue"><div class="line"></div>Begin</div>
+  </section>
+
+  <section id="s1">
+    <div class="index-num">01 / 05</div>
+    <div class="facet-label">Exploded view</div>
+    <h2 class="facet-title">Nothing here is welded shut.</h2>
+  </section>
+
+  <section id="s2" class="right-align">
+    <div class="index-num">02 / 05</div>
+    <div class="facet-label">Contact patch</div>
+    <h2 class="facet-title">Four small ovals hold the whole thing to the road.</h2>
+  </section>
+
+  <section id="s3">
+    <div class="index-num">03 / 05</div>
+    <div class="facet-label">Output</div>
+    <h2 class="facet-title">Power means nothing without a way to put it down.</h2>
+  </section>
+
+  <section id="s4" class="right-align">
+    <div class="index-num">04 / 05</div>
+    <div class="facet-label">Structure</div>
+    <h2 class="facet-title">Everything else is bolted to this.</h2>
+  </section>
+
+  <section id="s5">
+    <div class="index-num">05 / 05</div>
+    <div class="facet-label">Reassembly</div>
+    <h2 class="facet-title">Same parts. Same order. Every time.</h2>
+  </section>
+
+  <footer>
+    Torque to spec. Close the hood.
+    <span class="sub">BUILT WITH THREE.JS — NO AWARD SUBMITTED</span>
+  </footer>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script>
+(function(){
+  const wrap = document.getElementById('canvas-wrap');
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, window.innerWidth/window.innerHeight, 0.1, 100);
+  const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  wrap.appendChild(renderer.domElement);
+
+  const envScene = new THREE.Scene();
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    uniforms:{ topColor:{value:new THREE.Color(0x33363c)}, bottomColor:{value:new THREE.Color(0x030303)}, offset:{value:2}, exponent:{value:0.75} },
+    vertexShader:'varying vec3 vWorldPosition; void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vWorldPosition = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }',
+    fragmentShader:'uniform vec3 topColor; uniform vec3 bottomColor; uniform float offset; uniform float exponent; varying vec3 vWorldPosition; void main(){ float h = normalize(vWorldPosition + offset*vec3(0.0,1.0,0.0)).y; gl_FragColor = vec4(mix(bottomColor, topColor, max(pow(max(h,0.0),exponent),0.0)),1.0); }'
+  });
+  envScene.add(new THREE.Mesh(new THREE.SphereGeometry(20,32,32), skyMat));
+  const softboxMat = new THREE.MeshBasicMaterial({color:0xffffff});
+  function addSoftbox(w,h,pos,rotY){
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w,h), softboxMat);
+    m.position.set(pos[0],pos[1],pos[2]); m.rotation.y = rotY;
+    envScene.add(m);
+  }
+  addSoftbox(7,1.1,[0,3.2,-7],0);
+  addSoftbox(7,1.1,[0,1.4,-7],0);
+  addSoftbox(4,3,[-7,2,0], Math.PI/2);
+  addSoftbox(4,3,[7,2,0], -Math.PI/2);
+  addSoftbox(5,1,[0,4.5,4], Math.PI);
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envRT = pmrem.fromScene(envScene, 0.035);
+  scene.environment = envRT.texture;
+  pmrem.dispose();
+
+  scene.add(new THREE.AmbientLight(0x1c1d20, 0.55));
+  const key = new THREE.DirectionalLight(0xfff2e0, 2.0);
+  key.position.set(5,7,4);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024,1024);
+  key.shadow.camera.left = -4; key.shadow.camera.right = 4;
+  key.shadow.camera.top = 4; key.shadow.camera.bottom = -4;
+  key.shadow.camera.near = 1; key.shadow.camera.far = 20;
+  key.shadow.bias = -0.001;
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0x9fc2ff, 0.35);
+  fill.position.set(-5,3,-4); scene.add(fill);
+  const rimL = new THREE.DirectionalLight(0xffffff, 0.7);
+  rimL.position.set(-2,4,-6); scene.add(rimL);
+
+  const paintMat = new THREE.MeshPhysicalMaterial({ color:0x8a1226, metalness:0.7, roughness:0.28, clearcoat:1.0, clearcoatRoughness:0.08, envMapIntensity:1.3, side:THREE.DoubleSide });
+  const glassMat = new THREE.MeshPhysicalMaterial({ color:0x0c1014, metalness:0.1, roughness:0.05, transparent:true, opacity:0.72, envMapIntensity:1.5, side:THREE.DoubleSide });
+  const chromeMat = new THREE.MeshStandardMaterial({ color:0xd7dadd, metalness:1.0, roughness:0.2, envMapIntensity:1.4 });
+  const tireMat = new THREE.MeshStandardMaterial({ color:0x0a0a0b, metalness:0.05, roughness:0.95 });
+  const calipMat = new THREE.MeshStandardMaterial({ color:0xCBA135, metalness:0.6, roughness:0.35, envMapIntensity:1.0 });
+  const chassisMat = new THREE.MeshStandardMaterial({ color:0x121214, metalness:0.5, roughness:0.5, side:THREE.DoubleSide });
+  const accentMat = new THREE.MeshStandardMaterial({ color:0x16161a, metalness:0.6, roughness:0.3 });
+
+  const carGroup = new THREE.Group();
+  scene.add(carGroup);
+  const parts = {};
+
+  const ctrl = [
+    {z:-2.35, hw:0.48, yTop:0.55, yBot:0.28},
+    {z:-2.05, hw:0.82, yTop:0.60, yBot:0.22},
+    {z:-1.55, hw:0.95, yTop:0.70, yBot:0.20},
+    {z:-1.05, hw:0.86, yTop:0.82, yBot:0.22},
+    {z:-0.55, hw:0.80, yTop:1.12, yBot:0.24},
+    {z: 0.00, hw:0.76, yTop:1.16, yBot:0.26},
+    {z: 0.55, hw:0.78, yTop:0.92, yBot:0.28},
+    {z: 1.05, hw:0.88, yTop:0.60, yBot:0.28},
+    {z: 1.55, hw:0.92, yTop:0.58, yBot:0.24},
+    {z: 2.05, hw:0.70, yTop:0.52, yBot:0.20},
+    {z: 2.35, hw:0.40, yTop:0.48, yBot:0.22}
+  ];
+  function sampleProfile(z){
+    let i = 0;
+    for(; i < ctrl.length-2; i++){ if(z <= ctrl[i+1].z) break; }
+    const a = ctrl[i], b = ctrl[i+1];
+    const span = (b.z - a.z) || 1;
+    let t = (z - a.z) / span; t = Math.min(1, Math.max(0,t));
+    const s = t*t*(3-2*t);
+    return { hw: a.hw+(b.hw-a.hw)*s, yTop: a.yTop+(b.yTop-a.yTop)*s, yBot: a.yBot+(b.yBot-a.yBot)*s };
+  }
+  function glassProfile(z){ const m = sampleProfile(z); return { hw:m.hw*0.86, yTop:m.yTop-0.03, yBot:m.yTop-0.32 }; }
+  function chassisProfile(z){ const m = sampleProfile(z); return { hw:m.hw*0.82, yTop:m.yBot+0.05, yBot:0.02 }; }
+
+  function crossPoint(theta, hw, yTop, yBot){
+    const ct = Math.cos(theta), st = Math.sin(theta);
+    const nx = 3.0;
+    const x = hw * Math.sign(ct) * Math.pow(Math.abs(ct), 2/nx);
+    const yMid = (yTop+yBot)/2, hTop = yTop-yMid, hBot = yMid-yBot;
+    let y;
+    if(st >= 0){ y = yMid + hTop * Math.pow(st, 2/2.0); }
+    else { y = yMid - hBot * Math.pow(-st, 2/4.0); }
+    return {x,y};
+  }
+
+  function generateLoft(zMin,zMax,stepsZ,segsAround,profileFn,capped){
+    const positions = [];
+    const indices = [];
+    const ringsCount = stepsZ+1;
+    for(let s=0; s<ringsCount; s++){
+      const z = zMin + (zMax-zMin)*(s/stepsZ);
+      const prof = profileFn(z);
+      for(let a=0; a<segsAround; a++){
+        const theta = (a/segsAround)*Math.PI*2;
+        const pt = crossPoint(theta, prof.hw, prof.yTop, prof.yBot);
+        positions.push(pt.x, pt.y, z);
+      }
+    }
+    for(let s=0; s<stepsZ; s++){
+      for(let a=0; a<segsAround; a++){
+        const a2 = (a+1)%segsAround;
+        const i0 = s*segsAround+a, i1 = s*segsAround+a2;
+        const i2 = (s+1)*segsAround+a, i3 = (s+1)*segsAround+a2;
+        indices.push(i0,i2,i1, i1,i2,i3);
+      }
+    }
+    if(capped){
+      const b0 = positions.length/3;
+      const p0 = profileFn(zMin);
+      positions.push(0,(p0.yTop+p0.yBot)/2, zMin);
+      for(let a=0;a<segsAround;a++){ const a2=(a+1)%segsAround; indices.push(b0,a,a2); }
+      const b1 = positions.length/3;
+      const p1 = profileFn(zMax);
+      positions.push(0,(p1.yTop+p1.yBot)/2, zMax);
+      const lastRing = (ringsCount-1)*segsAround;
+      for(let a=0;a<segsAround;a++){ const a2=(a+1)%segsAround; indices.push(b1, lastRing+a2, lastRing+a); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions,3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  function addLoftPart(name, zMin,zMax,stepsZ,segsAround,profileFn,material,capped,explodeDir,explodeDist){
+    const geo = generateLoft(zMin,zMax,stepsZ,segsAround,profileFn,capped);
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    carGroup.add(mesh);
+    parts[name] = { mesh, assembled:new THREE.Vector3(0,0,0), dir:new THREE.Vector3(...explodeDir).normalize(), dist:explodeDist };
+    return mesh;
+  }
+
+  addLoftPart('rearBody', -2.35,-0.95, 16,28, sampleProfile, paintMat, true, [0,0.3,-1], 1.6);
+  addLoftPart('cabinBody', -0.95,0.85, 22,28, sampleProfile, paintMat, true, [0,1,0], 1.3);
+  addLoftPart('frontBody', 0.85,2.35, 16,28, sampleProfile, paintMat, true, [0,0.3,1], 1.6);
+  addLoftPart('glass', -0.85,0.75, 16,24, glassProfile, glassMat, true, [0,1,0], 1.55);
+  addLoftPart('chassis', -2.3,2.3, 22,20, chassisProfile, chassisMat, true, [0,-1,0], 1.0);
+
+  function addBoxPart(name, w,h,d, pos, material, explodeDir, explodeDist){
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
+    mesh.position.set(pos[0],pos[1],pos[2]);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    carGroup.add(mesh);
+    parts[name] = { mesh, assembled:new THREE.Vector3(pos[0],pos[1],pos[2]), dir:new THREE.Vector3(...explodeDir).normalize(), dist:explodeDist };
+  }
+  addBoxPart('spoiler', 1.5,0.05,0.28, [0,1.00,-2.05], accentMat, [0,1,-1], 1.8);
+  addBoxPart('splitterL', 0.5,0.04,0.25, [-0.5,0.20,2.15], accentMat, [-1,-0.3,0.6], 1.3);
+  addBoxPart('splitterR', 0.5,0.04,0.25, [0.5,0.20,2.15], accentMat, [1,-0.3,0.6], 1.3);
+  addBoxPart('mirrorL', 0.12,0.10,0.22, [-0.85,0.78,0.55], accentMat, [-1,0.4,0], 1.1);
+  addBoxPart('mirrorR', 0.12,0.10,0.22, [0.85,0.78,0.55], accentMat, [1,0.4,0], 1.1);
+
+  function addCylPart(name, r,h,pos,rotAxis,material,explodeDir,explodeDist){
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,16), material);
+    if(rotAxis==='z') mesh.rotation.z = Math.PI/2;
+    mesh.position.set(pos[0],pos[1],pos[2]);
+    mesh.castShadow = true;
+    carGroup.add(mesh);
+    parts[name] = { mesh, assembled:new THREE.Vector3(pos[0],pos[1],pos[2]), dir:new THREE.Vector3(...explodeDir).normalize(), dist:explodeDist };
+  }
+  addCylPart('exhaustL', 0.05,0.18, [-0.3,0.18,-2.32], 'z', chromeMat, [-0.5,-0.3,-1], 1.2);
+  addCylPart('exhaustR', 0.05,0.18, [0.3,0.18,-2.32], 'z', chromeMat, [0.5,-0.3,-1], 1.2);
+
+  function buildWheel(){
+    const g = new THREE.Group();
+    const tire = new THREE.Mesh(new THREE.TorusGeometry(0.30,0.095,12,28), tireMat);
+    tire.rotation.y = Math.PI/2;
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.21,0.21,0.19,24), chromeMat);
+    rim.rotation.z = Math.PI/2;
+    g.add(tire, rim);
+    for(let i=0;i<5;i++){
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.20,0.035,0.05), chromeMat);
+      const angle = (i/5)*Math.PI*2;
+      spoke.position.set(0, Math.sin(angle)*0.10, Math.cos(angle)*0.10);
+      spoke.rotation.x = angle;
+      g.add(spoke);
+    }
+    const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.07,0.13,0.15), calipMat);
+    caliper.position.set(0.12,0.04,0);
+    g.add(caliper);
+    g.traverse(o=>{ if(o.isMesh) o.castShadow = true; });
+    return g;
+  }
+  const wheelSpecs = {
+    wheelFL:[-0.99,0.40,1.55], wheelFR:[0.99,0.40,1.55],
+    wheelRL:[-0.99,0.40,-1.55], wheelRR:[0.99,0.40,-1.55]
+  };
+  Object.entries(wheelSpecs).forEach(([name,pos])=>{
+    const g = buildWheel();
+    g.position.set(pos[0],pos[1],pos[2]);
+    carGroup.add(g);
+    const dir = [pos[0] > 0 ? 1 : -1, -0.2, pos[2] > 0 ? 1 : -1];
+    parts[name] = { mesh:g, assembled:new THREE.Vector3(pos[0],pos[1],pos[2]), dir:new THREE.Vector3(...dir).normalize(), dist:1.4 };
+  });
+
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(9,64), new THREE.MeshStandardMaterial({color:0x0c0c0e, metalness:0.3, roughness:0.4}));
+  floor.rotation.x = -Math.PI/2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  function makeShadowTexture(){
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    const grad = ctx.createRadialGradient(128,128,10,128,128,128);
+    grad.addColorStop(0,'rgba(0,0,0,0.55)');
+    grad.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle = grad; ctx.fillRect(0,0,256,256);
+    return new THREE.CanvasTexture(c);
+  }
+  const shadowDecal = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.6,3.2),
+    new THREE.MeshBasicMaterial({map:makeShadowTexture(), transparent:true, depthWrite:false})
+  );
+  shadowDecal.rotation.x = -Math.PI/2;
+  shadowDecal.position.y = 0.003;
+  scene.add(shadowDecal);
+
+  function smoothstep(e0,e1,x){ const t = Math.min(1,Math.max(0,(x-e0)/(e1-e0))); return t*t*(3-2*t); }
+
+  const camKeys = [
+    { p:0.00, pos:[3.6,1.6,5.4], look:[0,0.55,0] },
+    { p:0.16, pos:[4.8,2.2,6.2], look:[0,0.65,0] },
+    { p:0.36, pos:[2.2,0.75,2.5], look:[0.99,0.42,1.55] },
+    { p:0.55, pos:[-1.7,1.15,2.5], look:[0,0.55,1.0] },
+    { p:0.73, pos:[3.3,2.7,-0.2], look:[0,0.3,0] },
+    { p:0.88, pos:[4.6,2.1,5.8], look:[0,0.65,0] },
+    { p:1.00, pos:[0,1.35,6.6], look:[0,0.55,0] }
+  ];
+  function camAt(p){
+    let a = camKeys[0], b = camKeys[camKeys.length-1];
+    for(let i=0;i<camKeys.length-1;i++){
+      if(p >= camKeys[i].p && p <= camKeys[i+1].p){ a = camKeys[i]; b = camKeys[i+1]; break; }
+    }
+    const t = smoothstep(a.p, b.p, p);
+    const pos = [0,1,2].map(i => a.pos[i] + (b.pos[i]-a.pos[i])*t);
+    const look = [0,1,2].map(i => a.look[i] + (b.look[i]-a.look[i])*t);
+    return {pos, look};
+  }
+  function explodeAt(p){
+    if(p < 0.16) return 0;
+    if(p < 0.35) return smoothstep(0.16,0.35,p);
+    if(p < 0.72) return 1;
+    if(p < 1.0) return 1 - smoothstep(0.72,1.0,p);
+    return 0;
+  }
+
+  const calloutDefs = [
+    { key:'wheel', anchor:'wheelFR', range:[0.36,0.55], side:'right', dx:120, dy:-30,
+      title:'Front tire — 245/35R19',
+      rows:[['Compound','Semi-slick'],['Weight','9.8 kg'],['Contact patch','~180 cm²'],['Rated grip','1.15g lateral']] },
+    { key:'power', anchor:'frontBody', range:[0.55,0.73], side:'left', dx:-150, dy:-60,
+      title:'Powertrain',
+      rows:[['Output','620 hp'],['Torque','560 Nm'],['Redline','8,200 rpm'],['0–100 km/h','2.9 s']] },
+    { key:'chassis', anchor:'chassis', range:[0.73,0.90], side:'right', dx:130, dy:40,
+      title:'Chassis',
+      rows:[['Material','Carbon monocoque'],['Weight','1,290 kg'],['Torsional stiffness','28,000 Nm/deg'],['Drag coefficient','0.32']] }
+  ];
+  const calloutsRoot = document.getElementById('callouts');
+  const svg = document.getElementById('leader-svg');
+  calloutDefs.forEach(def=>{
+    const div = document.createElement('div');
+    div.className = 'callout'; div.id = 'callout-'+def.key;
+    div.innerHTML = '<div class="c-title">'+def.title+'</div>' + def.rows.map(r=>'<div class="c-row"><span>'+r[0]+'</span><span>'+r[1]+'</span></div>').join('');
+    calloutsRoot.appendChild(div);
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line'); line.id = 'line-'+def.key;
+    const dot = document.createElementNS('http://www.w3.org/2000/svg','circle'); dot.setAttribute('r','3'); dot.id = 'dot-'+def.key;
+    svg.appendChild(line); svg.appendChild(dot);
+  });
+
+  function resize(){
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+  window.addEventListener('resize', resize);
+
+  let targetScroll = 0, scrollProgress = 0;
+  function updateScroll(){
+    const doc = document.documentElement;
+    const max = doc.scrollHeight - window.innerHeight;
+    targetScroll = max > 0 ? window.scrollY / max : 0;
+  }
+  window.addEventListener('scroll', updateScroll, {passive:true});
+  updateScroll();
+
+  const sections = document.querySelectorAll('section');
+  const dots = document.querySelectorAll('#rail .dot');
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){
+        e.target.classList.add('in-view');
+        const idx = Array.from(sections).indexOf(e.target);
+        dots.forEach(d=>d.classList.remove('active'));
+        if(dots[idx]) dots[idx].classList.add('active');
+      }
+    });
+  }, {threshold:0.35});
+  sections.forEach(s=>io.observe(s));
+
+  const clock = new THREE.Clock();
+  const tmpV = new THREE.Vector3();
+  function projectToScreen(worldPos){
+    tmpV.copy(worldPos).project(camera);
+    return { x:(tmpV.x*0.5+0.5)*window.innerWidth, y:(-tmpV.y*0.5+0.5)*window.innerHeight };
+  }
+
+  function animate(){
+    requestAnimationFrame(animate);
+    const t = clock.getElapsedTime();
+    scrollProgress += (targetScroll - scrollProgress) * 0.08;
+    const p = scrollProgress;
+
+    const ex = explodeAt(p);
+    Object.values(parts).forEach(part=>{
+      const offset = tmpV.copy(part.dir).multiplyScalar(ex * part.dist);
+      part.mesh.position.set(part.assembled.x+offset.x, part.assembled.y+offset.y, part.assembled.z+offset.z);
+    });
+
+    if(p < 0.14 || p > 0.88){
+      carGroup.rotation.y += (t - (animate._lastT||t)) * 0.15;
+    }
+    animate._lastT = t;
+
+    const cam = camAt(p);
+    camera.position.set(cam.pos[0], cam.pos[1], cam.pos[2]);
+    camera.lookAt(cam.look[0], cam.look[1], cam.look[2]);
+
+    calloutDefs.forEach(def=>{
+      const el = document.getElementById('callout-'+def.key);
+      const lineEl = document.getElementById('line-'+def.key);
+      const dotEl = document.getElementById('dot-'+def.key);
+      const [start,end] = def.range;
+      const fadeIn = smoothstep(start, start+0.04, p);
+      const fadeOut = 1 - smoothstep(end-0.04, end, p);
+      const opacity = Math.min(fadeIn, fadeOut);
+      el.style.opacity = opacity; lineEl.style.opacity = opacity*0.8; dotEl.style.opacity = opacity;
+      if(opacity > 0.01){
+        const anchorMesh = parts[def.anchor].mesh;
+        const worldPos = new THREE.Vector3();
+        anchorMesh.getWorldPosition(worldPos);
+        worldPos.add(new THREE.Vector3(0,0.15,0));
+        const screen = projectToScreen(worldPos);
+        const labelX = screen.x + def.dx, labelY = screen.y + def.dy;
+        el.style.left = labelX+'px'; el.style.top = labelY+'px';
+        lineEl.setAttribute('x1', screen.x); lineEl.setAttribute('y1', screen.y);
+        lineEl.setAttribute('x2', labelX + (def.side==='left' ? 200 : 0)); lineEl.setAttribute('y2', labelY+8);
+        dotEl.setAttribute('cx', screen.x); dotEl.setAttribute('cy', screen.y);
+      }
+    });
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elite WebGL Carousel V2.0 - Domst Special</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #070707;
+            font-family: 'Cinzel', 'Playfair Display', serif;
+            color: #ffffff;
+        }
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Ambient Luxury Grid overlay */
+        .grid-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            display: flex;
+            justify-content: space-between;
+        }
+        .grid-line {
+            width: 1px;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.02), rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+        }
+
+        /* Premium UI HUD */
+        .ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 50px;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 5px;
+            font-weight: 300;
+            opacity: 0.7;
+        }
+        .brand {
+            font-weight: 800;
+            letter-spacing: 8px;
+        }
+
+        /* Center Editorial Text */
+        .main-title {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            pointer-events: none;
+            width: 100%;
+            overflow: hidden;
+        }
+        .title-wrapper {
+            display: inline-block;
+        }
+        .main-title h1 {
+            font-size: clamp(2.5rem, 7vw, 6.5rem);
+            font-weight: 400;
+            text-transform: uppercase;
+            letter-spacing: 20px;
+            line-height: 1.1;
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            background: linear-gradient(to bottom, #ffffff, #9e9e9e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 20px 40px rgba(0,0,0,0.8);
+        }
+
+        /* Counter and details */
+        .slide-counter {
+            font-size: clamp(5rem, 12vw, 11rem);
+            font-family: 'Playfair Display', serif;
+            position: absolute;
+            right: 8%;
+            bottom: 12%;
+            line-height: 0.8;
+            opacity: 0.08;
+            font-weight: 900;
+        }
+
+        footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            text-transform: uppercase;
+            font-size: 10px;
+            letter-spacing: 3px;
+            opacity: 0.5;
+        }
+        .instruction {
+            animation: breathe 3s infinite ease-in-out;
+        }
+        @keyframes breathe {
+            0%, 100% { opacity: 0.2; transform: translateY(0); }
+            50% { opacity: 0.7; transform: translateY(-3px); }
+        }
+    </style>
+    <!-- Premium Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- Luxury grid background -->
+    <div class="grid-overlay">
+        <div class="grid-line"></div>
+        <div class="grid-line"></div>
+        <div class="grid-line"></div>
+        <div class="grid-line"></div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <!-- UI Hud -->
+    <div class="ui-layer">
+        <header>
+            <div class="brand">L'ÉLITE DU MONDE</div>
+            <div>AUTUMN // WINTER // 2026</div>
+        </header>
+        
+        <div class="main-title">
+            <div class="title-wrapper">
+                <h1 id="carousel-title">HOROLOGY</h1>
+            </div>
+        </div>
+
+        <div class="slide-counter" id="slide-counter">01</div>
+
+        <footer>
+            <div class="instruction">SCROLL MOUSE WHEEL OR DRAG TO EXPLORE</div>
+            <div>CREATIVE LAB</div>
+        </footer>
+    </div>
+
+    <!-- External Libraries: Three.js for 3D & Anime.js for sleek text animation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+
+    <script>
+        // --- 1. SETUP SCENE, CAMERA, RENDERER ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        
+        const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 7;
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        container.appendChild(renderer.domElement);
+
+        // --- 2. 8 ELITE LUXURY SLIDES ---
+        const slidesData = [
+            { url: 'https://images.unsplash.com/photo-1547996160-81dfa63595aa?auto=format&fit=crop&w=1000&q=80', title: 'HOROLOGY' }, // Luxury Watch
+            { url: 'https://images.unsplash.com/photo-1567899378494-47b22a2ae96a?auto=format&fit=crop&w=1000&q=80', title: 'YACHT' },    // Premium Yacht
+            { url: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1000&q=80', title: 'INTERIORS' },// Designer Villa Interior
+            { url: 'https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=1000&q=80', title: 'VELOCITY' },  // Hypercar
+            { url: 'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=1000&q=80', title: 'ESSENCE' },   // Perfume
+            { url: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80', title: 'SANCTUARY' },// Modernist Architecture
+            { url: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1000&q=80', title: 'OPULENCE' },  // Diamonds/Jewelry
+            { url: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1000&q=80', title: 'COUTURE' }   // Fashion
+        ];
+
+        const numSlides = slidesData.length;
+
+        // --- 3. CUSTOM SHADER: BENDING + RGB CHROMATIC ABERRATION ---
+        // Jab carousel move hoga, edges par color split (RGB separation) dikhega!
+        const vertexShader = `
+            uniform float uVelocity;
+            varying vec2 vUv;
+            void main() {
+                vUv = uv;
+                vec3 pos = position;
+                // Luxury dynamic bend effect
+                pos.z += sin(uv.y * 3.14159) * uVelocity * 0.4;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+            }
+        `;
+
+        const fragmentShader = `
+            uniform sampler2D uTexture;
+            uniform float uVelocity;
+            varying vec2 vUv;
+            void main() {
+                // Chromatic Aberration based on velocity (Awwwards design secret)
+                float shift = uVelocity * 0.12;
+                float r = texture2D(uTexture, vUv + vec2(shift, 0.0)).r;
+                float g = texture2D(uTexture, vUv).g;
+                float b = texture2D(uTexture, vUv - vec2(shift, 0.0)).b;
+                gl_FragColor = vec4(r, g, b, 1.0);
+            }
+        `;
+
+        // --- 4. CREATE CAROUSEL (8 Slides) ---
+        const geometry = new THREE.PlaneGeometry(1.8, 2.5, 32, 32);
+        const textureLoader = new THREE.TextureLoader();
+        const meshes = [];
+        const radius = 3.2; // Radius configured for 8 elements
+
+        const titleElement = document.getElementById('carousel-title');
+        const counterElement = document.getElementById('slide-counter');
+
+        slidesData.forEach((slide, index) => {
+            const texture = textureLoader.load(slide.url);
+            texture.generateMipmaps = false;
+            texture.minFilter = THREE.LinearFilter;
+
+            const material = new THREE.ShaderMaterial({
+                vertexShader,
+                fragmentShader,
+                uniforms: {
+                    uTexture: { value: texture },
+                    uVelocity: { value: 0.0 }
+                },
+                side: THREE.DoubleSide
+            });
+
+            const mesh = new THREE.Mesh(geometry, material);
+            scene.add(mesh);
+            meshes.push(mesh);
+        });
+
+        // --- 5. INTERACTION LOGIC (SCROLL + DRAG) ---
+        let rotationAngle = 0;
+        let targetRotationAngle = 0;
+        let velocity = 0;
+        let isDragging = false;
+        let startX = 0;
+        let previousX = 0;
+
+        function updateCarouselPositions() {
+            meshes.forEach((mesh, index) => {
+                // Divide the circle equally for 8 slides (360 degrees / 8)
+                const angle = rotationAngle + (index * (Math.PI * 2 / numSlides));
+                mesh.position.x = Math.sin(angle) * radius;
+                mesh.position.z = Math.cos(angle) * radius;
+                mesh.rotation.y = angle;
+
+                // Depth of Field look: make background items dark and blend them away
+                const normalizedDepth = (mesh.position.z + radius) / (2 * radius); // 0 (far) to 1 (close)
+                mesh.scale.setScalar(0.7 + normalizedDepth * 0.3);
+
+                // Update texture distortion velocity
+                mesh.material.uniforms.uVelocity.value = velocity;
+            });
+        }
+
+        // --- 6. EVENT LISTENERS ---
+
+        // A. Scroll Wheel Event (As per request - scroll to rotate!)
+        window.addEventListener('wheel', (e) => {
+            // High inertia rotation on mouse scroll
+            targetRotationAngle += e.deltaY * 0.0015;
+        }, { passive: true });
+
+        // B. Drag Events for Touch & Drag
+        function onPointerDown(e) {
+            isDragging = true;
+            startX = e.clientX || (e.touches && e.touches[0].clientX);
+            previousX = startX;
+        }
+
+        function onPointerMove(e) {
+            if (!isDragging) return;
+            const currentX = e.clientX || (e.touches && e.touches[0].clientX);
+            const deltaX = currentX - previousX;
+            previousX = currentX;
+
+            targetRotationAngle += deltaX * 0.004;
+        }
+
+        function onPointerUp() {
+            isDragging = false;
+        }
+
+        window.addEventListener('mousedown', onPointerDown);
+        window.addEventListener('mousemove', onPointerMove);
+        window.addEventListener('mouseup', onPointerUp);
+
+        window.addEventListener('touchstart', onPointerDown);
+        window.addEventListener('touchmove', onPointerMove, { passive: true });
+        window.addEventListener('touchend', onPointerUp);
+
+        // --- 7. ANIME.JS CINEMATIC TITLE & COUNTER COUPLING ---
+        let currentActiveIndex = -1;
+
+        function checkActiveSlide() {
+            let closestIndex = 0;
+            let maxZ = -Infinity;
+            meshes.forEach((mesh, index) => {
+                if (mesh.position.z > maxZ) {
+                    maxZ = mesh.position.z;
+                    closestIndex = index;
+                }
+            });
+
+            if (closestIndex !== currentActiveIndex) {
+                currentActiveIndex = closestIndex;
+                const nextSlide = slidesData[closestIndex];
+
+                // Luxury Editorial Text Reveal using Anime.js
+                anime({
+                    targets: '#carousel-title',
+                    translateY: [0, -30],
+                    opacity: [1, 0],
+                    duration: 200,
+                    easing: 'easeInQuad',
+                    complete: () => {
+                        titleElement.innerText = nextSlide.title;
+                        anime({
+                            targets: '#carousel-title',
+                            translateY: [30, 0],
+                            opacity: [0, 1],
+                            duration: 450,
+                            easing: 'easeOutExpo'
+                        });
+                    }
+                });
+
+                // Smoothly update the counter
+                const formattedNum = String(closestIndex + 1).padStart(2, '0');
+                anime({
+                    targets: '#slide-counter',
+                    opacity: [0.08, 0],
+                    scale: 0.9,
+                    duration: 150,
+                    easing: 'easeInQuad',
+                    complete: () => {
+                        counterElement.innerText = formattedNum;
+                        anime({
+                            targets: '#slide-counter',
+                            opacity: [0, 0.08],
+                            scale: 1.0,
+                            duration: 350,
+                            easing: 'easeOutQuad'
+                        });
+                    }
+                });
+            }
+        }
+
+        // --- 8. ANIMATION LOOP ---
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // High-fidelity lerping for custom physics feel
+            const diff = targetRotationAngle - rotationAngle;
+            rotationAngle += diff * 0.08; 
+            velocity = diff * 0.6; // For chromatic shader stretch effect
+
+            updateCarouselPositions();
+            checkActiveSlide();
+
+            // Subtle elegant hover/floating simulation
+            const elapsedTime = clock.getElapsedTime();
+            meshes.forEach((mesh, index) => {
+                mesh.position.y = Math.sin(elapsedTime * 0.8 + index * 1.5) * 0.07;
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        // --- 9. RESIZE ---
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Start
+        animate();
+    </script>
+</body>
+</html>

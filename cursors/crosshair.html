@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Imperial Chrono-Assemblage // Integrated Apex Environment</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            background-color: #040406;
+            color: #f5f5f7;
+            font-family: 'Times New Roman', Times, serif;
+            height: 100vh;
+            overflow: hidden;
+            cursor: none; /* Eradicates systemic OS pointer asset */
+            user-select: none;
+        }
+
+        /* Technical Calibration Deck Overlay */
+        .calibration-deck {
+            position: fixed;
+            bottom: 40px;
+            left: 40px;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: 0.65rem;
+            font-weight: 300;
+            letter-spacing: 4px;
+            color: rgba(255, 255, 255, 0.2);
+            pointer-events: none;
+            line-height: 2;
+            text-transform: uppercase;
+            z-index: 20;
+        }
+
+        /* High-Frequency Vector Graphics Overlap Surface */
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 99999;
+        }
+
+        /* Luxury Editorial Frame Layout */
+        .editorial-viewport {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            position: relative;
+            gap: 40px;
+        }
+
+        /* Interactive Element Frame */
+        .magnetic-target-wrap {
+            display: inline-block;
+            padding: 40px; /* Invisible magnetic capture zone cushion */
+            position: relative;
+        }
+
+        .mora-brand {
+            font-size: 5.5vw;
+            font-weight: 400;
+            letter-spacing: 0.35em;
+            margin: 0;
+            color: #ffffff;
+            opacity: 0.95;
+            text-transform: uppercase;
+            text-decoration: none;
+            display: block;
+            will-change: transform;
+            transition: color 0.4s ease;
+        }
+
+        .mora-sub {
+            font-family: system-ui, sans-serif;
+            font-size: 0.7rem;
+            font-weight: 300;
+            letter-spacing: 0.65em;
+            color: rgba(255, 255, 255, 0.3);
+            text-transform: uppercase;
+            text-align: center;
+            will-change: transform;
+            transition: color 0.4s ease;
+        }
+
+        /* Active styling feedback when cursor physically grips the element */
+        .magnetic-target-wrap.is-captured .mora-brand {
+            color: #ffffff;
+        }
+        .magnetic-target-wrap.is-captured .mora-sub {
+            color: rgba(255, 255, 255, 0.6);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calibration-deck" id="telemetry">
+        ASSEMBLAGE // LEVEL_MAX<br>
+        SYSTEM_STATE // EQUILIBRIUM<br>
+        INTERACTIVE_LINK // DETACHED<br>
+        VELOCITY // 0.0000
+    </div>
+
+    <div class="editorial-viewport">
+        <div class="magnetic-target-wrap" id="magnet-zone">
+            <h1 class="mora-brand">IMPERIAL</h1>
+            <div class="mora-sub">Haute Horlogerie Computationnelle</div>
+        </div>
+    </div>
+
+    <canvas id="apex-canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('apex-canvas');
+        const ctx = canvas.getContext('2d');
+        const telemetry = document.getElementById('telemetry');
+        
+        // Element Targets
+        const magnetZone = document.getElementById('magnet-zone');
+        const brandText = document.querySelector('.mora-brand');
+        const subText = document.querySelector('.mora-sub');
+
+        let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        let currentPos = { x: mouse.x, y: mouse.y };
+        let velocity = 0;
+        
+        // --- MULTI-TIER MECHANICAL PHYSICS CORES ---
+        let innerRotation = 0;
+        let outerRotation = 0;
+        let outerSpinVelocity = 0;
+        let lastMovementAngle = 0;
+
+        // Individual Tier Easing Scale Matrices
+        let innerScale = 1.0;
+        let targetInnerScale = 1.0;
+        let outerScale = 1.0;
+        let targetOuterScale = 1.0;
+
+        let isHoldingClick = false;
+        let respirationTimer = 0;
+
+        // --- ELEMENT INTERACTION STATES ---
+        let isHoveredOnTarget = false;
+        let targetElementX = 0;
+        let targetElementY = 0;
+        let currentElementX = 0;
+        let currentElementY = 0;
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            ctx.setTransform(1, 0, 0, 1, 0, 0); 
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        window.addEventListener('mousemove', e => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+
+            // Compute magnetic displacement parameters if user is inside the target zone bounding frame
+            if (isHoveredOnTarget) {
+                const rect = magnetZone.getBoundingClientRect();
+                const centerElementX = rect.left + rect.width / 2;
+                const centerElementY = rect.top + rect.height / 2;
+
+                // Relative offsets from element absolute heart to user wrist coordinates
+                const relativeX = e.clientX - centerElementX;
+                const relativeY = e.clientY - centerElementY;
+
+                // Pull target layout assets slightly along movement paths (~25% elastic draw)
+                targetElementX = relativeX * 0.25;
+                targetElementY = relativeY * 0.25;
+
+                // Lock tracking center point directly to the magnetic core balance point
+                // with a tight micro-pull toward actual pointer coordinate offsets
+                mouse.x = centerElementX + relativeX * 0.15;
+                mouse.y = centerElementY + relativeY * 0.15;
+            }
+        });
+
+        // --- ATTACH EXPLICIT MECHANICAL HOOKS TO DOM ELEMENTS ---
+        magnetZone.addEventListener('mouseenter', () => {
+            isHoveredOnTarget = true;
+            magnetZone.classList.add('is-captured');
+
+            // Phase Shift: Outer ring expands broadly to frames-out element geometry bounds
+            targetOuterScale = 2.0;
+            targetInnerScale = 1.3;
+        });
+
+        magnetZone.addEventListener('mouseleave', () => {
+            isHoveredOnTarget = false;
+            magnetZone.classList.remove('is-captured');
+
+            // Instantly drop structural layout vectors back to normal range parameters
+            targetOuterScale = 1.0;
+            targetInnerScale = 1.0;
+            targetElementX = 0;
+            targetElementY = 0;
+        });
+
+        // --- APEX MECHANICAL TRIGGER CONTROLLERS ---
+        window.addEventListener('mousedown', () => {
+            isHoldingClick = true;
+            
+            // Tier 2 Implodes inward rapidly to lock around the epicenter core data point
+            targetInnerScale = isHoveredOnTarget ? 0.7 : 0.5; 
+            
+            // Tier 3 Outward Flywheel violently expands out to create spatial line tension
+            targetOuterScale = isHoveredOnTarget ? 2.4 : 1.65; 
+
+            // Fire an immense mechanical impulse strike of rotational velocity directly into the outer core
+            outerSpinVelocity += (Math.random() > 0.5 ? 1 : -1) * (0.65 + Math.random() * 0.3);
+        });
+
+        window.addEventListener('mouseup', () => {
+            isHoldingClick = false;
+            
+            // Release tensions back toward operational balance limits
+            targetInnerScale = isHoveredOnTarget ? 1.3 : 1.0;
+            targetOuterScale = isHoveredOnTarget ? 2.0 : 1.0;
+            
+            // Inject a micro counter-rotational kickback to simulate physical spring recoil properties
+            outerSpinVelocity *= -0.4;
+        });
+
+        function renderEngine() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Structural Spatial Follow Easing (Heavy Damped Tracking)
+            // If hover is locked, track with extra structural stabilization weight
+            const followSpeed = isHoveredOnTarget ? 0.22 : 0.15;
+            const dX = mouse.x - currentPos.x;
+            const dY = mouse.y - currentPos.y;
+            currentPos.x += dX * followSpeed;
+            currentPos.y += dY * followSpeed;
+
+            velocity = Math.sqrt(dX * dX + dY * dY);
+
+            // 2. Linear Interpolation for Smooth Element Magnetic Motion
+            currentElementX += (targetElementX - currentElementX) * 0.12;
+            currentElementY += (targetElementY - currentElementY) * 0.12;
+            
+            // Apply physical coordinate translation smoothly to HTML node layers using raw inline transformations
+            brandText.style.transform = `translate3d(${currentElementX}px, ${currentElementY}px, 0)`;
+            subText.style.transform = `translate3d(${currentElementX * 0.8}px, ${currentElementY * 0.8}px, 0)`;
+
+            // 3. Trajectory-Curve Torque Calculation Engine
+            if (velocity > 1.5 && !isHoldingClick) {
+                const currentMovementAngle = Math.atan2(dY, dX);
+                let angleDelta = currentMovementAngle - lastMovementAngle;
+                
+                // Keep the radian boundary tracking normalized (-PI to +PI loop limits)
+                while (angleDelta < -Math.PI) angleDelta += Math.PI * 2;
+                while (angleDelta > Math.PI) angleDelta -= Math.PI * 2;
+
+                // Transfer track curves softly into the secondary inner mechanical layer
+                innerRotation += angleDelta * (velocity * 0.002);
+                
+                // Add a micro-drift modifier to the outer ring so it always has subtle loose kinetic play
+                outerSpinVelocity += angleDelta * (velocity * 0.0035);
+                
+                lastMovementAngle = currentMovementAngle;
+            }
+
+            // Apply distinct mechanical friction dampening profiles to both layers
+            // If hovering an element, inject brake friction into the flywheel movement path
+            const frictionCoefficient = isHoveredOnTarget ? 0.84 : 0.94;
+            outerSpinVelocity *= frictionCoefficient; 
+            outerRotation += outerSpinVelocity;
+            innerRotation *= 0.96;     
+
+            // 4. Structural Respiration Wave (Constant Heartbeat Logic)
+            respirationTimer += 0.04;
+            // Freeze idle breathing animations during click events to prioritize mechanical lock thresholds
+            let breatheOffset = isHoldingClick ? 0 : Math.sin(respirationTimer) * 0.06;
+
+            // Interpolate dimensional scaling profiles linearly using individual spring speeds
+            innerScale += (targetInnerScale - innerScale) * 0.22; 
+            outerScale += (targetOuterScale - outerScale) * 0.14; 
+
+            const rawBaseRadius = 15;
+            const dynamicInnerRadius = rawBaseRadius * (innerScale + breatheOffset);
+            const dynamicOuterRadius = (rawBaseRadius * 1.8) * (outerScale + breatheOffset * 0.5);
+
+            // Output Diagnostic Analytical Metadata Strings to UI layout framework
+            telemetry.innerHTML = `ASSEMBLAGE // LEVEL_MAX<br>SYSTEM_STATE // ${isHoldingClick ? '<span style="color:#ffffff">IMPLOSION_LOCK</span>' : 'EQUILIBRIUM'}<br>INTERACTIVE_LINK // ${isHoveredOnTarget ? '<span style="color:#ffffff">MAGNET_CAPTURED</span>' : 'DETACHED'}<br>VELOCITY // ${velocity.toFixed(4)}`;
+
+            // 5. RENDER MASTER INSTRUMENT MESH
+            ctx.save();
+            ctx.translate(currentPos.x, currentPos.y);
+
+            // --- TIER 1: CENTER EPICENTER PINPOINT ---
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(0, 0, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // --- TIER 2: IMPLODING SHUTTER COLLET (INNER RING) ---
+            ctx.save();
+            ctx.rotate(innerRotation);
+            ctx.strokeStyle = isHoldingClick ? 'rgba(255, 255, 255, 0.55)' : 'rgba(255, 255, 255, 0.2)';
+            ctx.lineWidth = 1;
+
+            // Divided cleanly into 3 structural shutter blades (2/3 PI intervals)
+            const bladeGap = 0.25; 
+            for (let i = 0; i < 3; i++) {
+                const startAngle = (i * (Math.PI * 2 / 3)) - Math.PI / 2 + bladeGap;
+                const endAngle = ((i + 1) * (Math.PI * 2 / 3)) - Math.PI / 2 - bladeGap;
+                ctx.beginPath();
+                ctx.arc(0, 0, dynamicInnerRadius, startAngle, endAngle);
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // --- TIER 3: EXPANDING FLYWHEEL ASSEMBLAGE (OUTER RING) ---
+            ctx.save();
+            ctx.rotate(outerRotation);
+            ctx.strokeStyle = isHoldingClick ? 'rgba(255, 255, 255, 0.75)' : 'rgba(255, 255, 255, 0.35)';
+            ctx.lineWidth = 1;
+
+            // Quadrant Arc Framework Split into 4 geometric slices
+            const quadrantGap = 0.14; 
+            for (let i = 0; i < 4; i++) {
+                const startAngle = (i * (Math.PI / 2)) - Math.PI / 2 + quadrantGap;
+                const endAngle = ((i + 1) * (Math.PI / 2)) - Math.PI / 2 - quadrantGap;
+                ctx.beginPath();
+                ctx.arc(0, 0, dynamicOuterRadius, startAngle, endAngle);
+                ctx.stroke();
+            }
+
+            // --- TIER 4: HIGH-CONTRAST VERIFICATION ARTIFACTS (THE OUTBOARD PINS) ---
+            ctx.strokeStyle = isHoldingClick ? 'rgba(255, 255, 255, 0.9)' : 'rgba(255, 255, 255, 0.5)';
+            const tickInnerBorder = dynamicOuterRadius - 1;
+            const tickOuterBorder = dynamicOuterRadius + (isHoldingClick ? 3 : 5);
+
+            // Draw North/South/East/West precision micro balance weights
+            ctx.beginPath(); ctx.moveTo(0, -tickInnerBorder); ctx.lineTo(0, -tickOuterBorder); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, tickInnerBorder); ctx.lineTo(0, tickOuterBorder); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(tickInnerBorder, 0); ctx.lineTo(tickOuterBorder, 0); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(-tickInnerBorder, 0); ctx.lineTo(-tickOuterBorder, 0); ctx.stroke();
+
+            ctx.restore(); // Restore Flywheel Context
+            ctx.restore(); // Restore Core Coordinates Context
+
+            requestAnimationFrame(renderEngine);
+        }
+
+        // Ignite Imperial Assemblage System Core
+        renderEngine();
+    </script>
+</body>
+</html>

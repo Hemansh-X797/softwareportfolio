@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Linear Filament // Balanced Horizon Edition</title>
+    <style>
+        /* Base Luxury Environment Setup */
+        body, html {
+            margin: 0; padding: 0;
+            background-color: #020203;
+            /* Ultra-premium dark ambient museum backdrop texture */
+            background-image: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.4) 0%, #020203 80%),
+                              url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1920&q=95');
+            background-size: cover;
+            background-position: center;
+            height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+            user-select: none;
+        }
+
+        /* The Chassis Plane — Completely Borderless */
+        .filament-stage {
+            position: relative;
+            width: 290px;
+            height: 90px; /* Expanded structural headroom for vertical separation */
+            display: flex; flex-direction: column; justify-content: flex-start; align-items: center;
+            cursor: pointer;
+            box-sizing: border-box;
+            padding-top: 20px; /* Holds typography explicitly in upper quadrant zone */
+        }
+
+        /* The Typography Monolith - Strictly Fixed Text Configuration */
+        .filament-label {
+            font-size: 0.68rem;
+            font-weight: 400;
+            letter-spacing: 9px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.35);
+            padding-left: 9px; /* Structural balancing offset for alignment correction */
+            text-align: center;
+            z-index: 2;
+            pointer-events: none;
+            will-change: color;
+            
+            /* Clean, elegant color transition only — zero physical text movement */
+            transition: color 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .filament-stage:hover .filament-label {
+            color: rgba(255, 255, 255, 0.85);
+        }
+
+        /* High-Frequency Vector Canvas Surface (Perfect positioning matrix safely below text) */
+        .filament-canvas {
+            position: absolute;
+            top: 46px; /* Positioned perfectly below the typography baseline bounding box */
+            left: 0;
+            width: 100%;
+            height: 44px; /* Layout safety room to contain physics string sagging arcs */
+            pointer-events: none;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="filament-stage" id="filament-node">
+        <div class="filament-label">Access Terminal</div>
+        <canvas class="filament-canvas" id="string-canvas"></canvas>
+    </div>
+
+    <script>
+        const node = document.getElementById('filament-node');
+        const canvas = document.getElementById('string-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Multi-point structural node architecture for hyper-detailed wire physics simulation
+        const totalNodes = 14; 
+        const springTension = 0.08;  // Highly customized loose structural tension curve
+        const frictionDrag = 0.82;   // Heavy luxury drag attenuation constant
+
+        let points = [];
+        let mouse = { x: 0, y: 0, glowX: 0, glowY: 0, hoverActive: false };
+        
+        // Separate, high-precision interpolation channels for slow line expansion timeline
+        let lineExpansion = { current: 0, target: 0 };
+
+        function resize() {
+            canvas.width = node.offsetWidth;
+            canvas.height = 44; 
+        }
+        resize();
+
+        // Initialize midpoints
+        mouse.glowX = canvas.width / 2;
+        mouse.glowY = canvas.height / 2;
+
+        // Initialize multi-point structural line points loop
+        function initFilament() {
+            points = [];
+            const step = canvas.width / (totalNodes - 1);
+            for (let i = 0; i < totalNodes; i++) {
+                points.push({
+                    x: i * step,
+                    y: 0,        // Absolute flat resting height coordinates
+                    targetY: 0,  // Rest target baseline coordinate matrix
+                    vx: 0, vy: 0
+                });
+            }
+        }
+        initFilament();
+
+        // Hover Tracking Event Architecture
+        node.addEventListener('mouseenter', () => {
+            mouse.hoverActive = true;
+            lineExpansion.target = 1.0; // Trigger slow expansion outward from the midpoint axis
+        });
+
+        node.addEventListener('mouseleave', () => {
+            mouse.hoverActive = false;
+            lineExpansion.target = 0; // Gracefully retract string back to central core coordinate
+            
+            // Re-anchor active physics targets cleanly back to flat straight baseline array
+            for (let i = 0; i < totalNodes; i++) {
+                points[i].targetY = 0;
+            }
+        });
+
+        node.addEventListener('mousemove', (e) => {
+            const rect = node.getBoundingClientRect();
+            mouse.x = e.clientX - rect.left;
+            mouse.y = e.clientY - rect.top;
+        });
+
+        // Click Mechanical Interaction - Heavy Parabolic Wire Drop Sag
+        node.addEventListener('mousedown', () => {
+            // Drop tracking indices down into a weighted parabolic arc curve loop
+            for (let i = 1; i < totalNodes - 1; i++) {
+                // Sinusoidal distance mapping (Center node points sag down deeper than fixed edge points)
+                const distanceWeight = Math.sin((i / (totalNodes - 1)) * Math.PI);
+                points[i].vy = distanceWeight * 20; // Heavy downward kinetic velocity loading
+                points[i].y = distanceWeight * 6;
+            }
+        });
+
+        function renderPipeline() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const w = canvas.width;
+            const midY = 2; // Flat horizontal baseline origin line layout height offset
+
+            // Slower, ultra-premium linear interpolation loop mapping line width visibility fields
+            lineExpansion.current += (lineExpansion.target - lineExpansion.current) * 0.045; 
+
+            // Organic lazy follow lag calculation loop for background specular glow drift
+            mouse.glowX += (mouse.x - mouse.glowX) * 0.05;
+            mouse.glowY += (mouse.y - mouse.glowY) * 0.05;
+
+            if (lineExpansion.current > 0.001) {
+                // 1. ACTIVE MULTI-POINT SPRING WAVE PROCESSOR (Computes Hooke's Law Reverberations)
+                for (let i = 1; i < totalNodes - 1; i++) {
+                    let p = points[i];
+                    
+                    // Acceleration equation calculations: F = -kx
+                    let forceY = (p.targetY - p.y) * springTension;
+                    p.vy += forceY;
+                    p.vy *= frictionDrag; // Smooth geometric friction deceleration
+                    p.y += p.vy;
+                }
+
+                // 2. THE SPECULAR REFLECTIVE HORIZON GLOW (Soft, smoky ambient lighting field)
+                if (mouse.hoverActive) {
+                    ctx.save();
+                    let reflectGlow = ctx.createRadialGradient(mouse.glowX, midY, 0, mouse.glowX, midY, 80);
+                    reflectGlow.addColorStop(0, `rgba(255, 255, 255, ${lineExpansion.current * 0.16})`);
+                    reflectGlow.addColorStop(0.4, `rgba(255, 255, 255, ${lineExpansion.current * 0.03})`);
+                    reflectGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                    ctx.fillStyle = reflectGlow;
+                    ctx.fillRect(0, midY, w, 40);
+                    ctx.restore();
+                }
+
+                // 3. GENERATE FLUID MIDPOINT EXPANSION CLIPPING VECTOR MASK
+                ctx.save();
+                ctx.beginPath();
+                
+                // Calculate clipping boundaries moving outwards dynamically from point A to point B left/right
+                const visibleWidth = w * lineExpansion.current;
+                const startClipX = (w - visibleWidth) / 2;
+                ctx.rect(startClipX, 0, visibleWidth, canvas.height);
+                ctx.clip(); // Mask confines line rendering exclusively inside the moving expansion vector window
+
+                // 4. DRAW CALIBRATED PHYSICS RIBBON (Renders multi-node nodes path as continuous spline)
+                ctx.beginPath();
+                ctx.moveTo(points[0].x, midY + points[0].y);
+
+                // Compute pristine quadratic curves bridging the vector node coordinates loop
+                for (let i = 0; i < totalNodes - 1; i++) {
+                    const p1 = points[i];
+                    const p2 = points[i + 1];
+                    const xc = (p1.x + p2.x) / 2;
+                    const yc = (midY + p1.y + midY + p2.y) / 2;
+                    ctx.quadraticCurveTo(p1.x, midY + p1.y, xc, yc);
+                }
+                
+                // Close path stitch smoothly at boundary terminus parameter limits
+                ctx.lineTo(points[totalNodes - 1].x, midY + points[totalNodes - 1].y);
+
+                // Build a luxury gradient fade across the horizontal endpoints of the filament thread
+                let filamentFade = ctx.createLinearGradient(0, 0, w, 0);
+                filamentFade.addColorStop(0, 'rgba(255, 255, 255, 0)');
+                filamentFade.addColorStop(0.2, 'rgba(255, 255, 255, 0.45)');
+                filamentFade.addColorStop(0.5, 'rgba(255, 255, 255, 0.95)'); // High contrast center focus channel
+                filamentFade.addColorStop(0.8, 'rgba(255, 255, 255, 0.45)');
+                filamentFade.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+                ctx.strokeStyle = filamentFade;
+                ctx.lineWidth = 1.25; // Razor sharp structural core stroke thickness
+                ctx.lineCap = 'round';
+                ctx.stroke();
+
+                ctx.restore(); // Terminate clipping parameters boundary state
+            }
+
+            requestAnimationFrame(renderPipeline);
+        }
+
+        renderPipeline();
+    </script>
+</body>
+</html>

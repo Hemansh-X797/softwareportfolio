@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <style>
+        body { margin: 0; background: #050505; height: 100vh; cursor: none; overflow: hidden; }
+        
+        .cursor-fluid {
+            position: fixed;
+            top: 0; left: 0;
+            width: 16px; height: 16px;
+            background: #fff;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            will-change: transform;
+            transform-origin: center center;
+        }
+    </style>
+</head>
+<body>
+    <div class="cursor-fluid" id="fluid-cursor"></div>
+
+    <script>
+        const cursor = document.getElementById('fluid-cursor');
+        
+        let mouse = { x: 0, y: 0 };
+        let pos = { x: 0, y: 0 };
+        let lastPos = { x: 0, y: 0 };
+        
+        window.addEventListener('mousemove', e => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+
+        function render() {
+            // Smooth lerp for position
+            pos.x += (mouse.x - pos.x) * 0.15;
+            pos.y += (mouse.y - pos.y) * 0.15;
+
+            // Calculate velocity vector components
+            const deltaX = pos.x - lastPos.x;
+            const deltaY = pos.y - lastPos.y;
+            
+            // Distance formula for velocity: $V = \sqrt{\Delta x^2 + \Delta y^2}$
+            const velocity = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+            
+            // Calculate angle of movement: $\theta = \tan^{-1}(\Delta y / \Delta x)$
+            const angle = Math.atan2(deltaY, deltaX) * (180 / Math.PI);
+
+            // Map velocity to a stretch factor (max stretch capped at 2x)
+            const stretch = Math.min(1 + velocity * 0.03, 2);
+            // Invert stretch for width to preserve mass/volume appearance
+            const squeeze = Math.max(1 - velocity * 0.015, 0.5);
+
+            cursor.style.transform = `
+                translate3d(${pos.x - 8}px, ${pos.y - 8}px, 0) 
+                rotate(${angle}deg) 
+                scale(${stretch}, ${squeeze})
+            `;
+
+            // Store current position for the next frame's velocity calculation
+            lastPos.x = pos.x;
+            lastPos.y = pos.y;
+
+            requestAnimationFrame(render);
+        }
+        render();
+    </script>
+</body>
+</html>

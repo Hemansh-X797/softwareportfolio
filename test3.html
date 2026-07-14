@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inertial Mesh Interaction</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #0b0b0b;
+            color: #ffffff;
+            font-family: system-ui, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* Luxury Minimalist Header */
+        header {
+            position: absolute;
+            top: 40px;
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        /* The Interactive Stage */
+        .gallery-container {
+            display: flex;
+            gap: 40px;
+            perspective: 1000px; /* Gives the 3D space depth */
+            z-index: 2;
+        }
+
+        /* The Kinetic Card */
+        .kinetic-image-box {
+            width: 260px;
+            height: 380px;
+            background: #161616;
+            border: 1px solid #222;
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+            
+            /* High-performance transitions handled by JS transforms, 
+               but we smooth out the base state shifts here */
+            transition: border-color 0.5s ease;
+        }
+
+        .kinetic-image-box:hover {
+            border-color: #555;
+        }
+
+        /* Placeholder graphic to mimic a high-fashion photo */
+        .image-mock {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #1a1a1a 0%, #0a0a0a 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 30px;
+            transform: scale(1.1); /* Slight overflow so it can warp internally */
+            transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .kinetic-image-box:hover .image-mock {
+            transform: scale(1.02);
+        }
+
+        .item-number {
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            font-size: 1.2rem;
+            color: #444;
+            margin-bottom: 10px;
+        }
+
+        .item-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+
+    <header>Curated Collection // 2026</header>
+
+    <div class="gallery-container">
+        <div class="kinetic-image-box">
+            <div class="image-mock">
+                <span class="item-number">01</span>
+                <span class="item-title">L'Étoile</span>
+            </div>
+        </div>
+
+        <div class="kinetic-image-box">
+            <div class="image-mock">
+                <span class="item-number">02</span>
+                <span class="item-title">Ombre</span>
+            </div>
+        </div>
+
+        <div class="kinetic-image-box">
+            <div class="image-mock">
+                <span class="item-number">03</span>
+                <span class="item-title">Silicate</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const cards = document.querySelectorAll('.kinetic-image-box');
+        
+        let mouseX = 0;
+        let lastMouseX = 0;
+        let speed = 0;
+        let targetSkew = 0;
+        let currentSkew = 0;
+
+        // Track mouse movement and calculate dynamic velocity (speed)
+        window.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            
+            // Speed calculation: change in distance over time
+            speed = mouseX - lastMouseX;
+            lastMouseX = mouseX;
+
+            // Cap the maximum skew angle so it doesn't break realistically
+            targetSkew = Math.max(Math.min(speed * 0.08, 15), -15);
+        });
+
+        // Continuous rendering loop to handle smooth physics decay
+        function updateMeshPhysics() {
+            // Friction/Inertia formula: Smoothly decay the skew back to 0
+            targetSkew += (0 - targetSkew) * 0.05; 
+            
+            // Smoothly interpolate the current skew state toward the target
+            currentSkew += (targetSkew - currentSkew) * 0.1;
+
+            cards.forEach((card) => {
+                // Calculate rotation based on cursor proximity to individual cards
+                const rect = card.getBoundingClientRect();
+                const cardCenterX = rect.left + rect.width / 2;
+                const distanceFromCursor = mouseX - cardCenterX;
+                
+                // Dynamic 3D tilt based on position + movement velocity
+                const tiltRotation = distanceFromCursor * -0.02;
+
+                // Apply matrix manipulations (SkewX + RotateY + TranslateZ)
+                card.style.transform = `rotateY(${tiltRotation}deg) skewX(${currentSkew}deg) translateZ(0)`;
+            });
+
+            requestAnimationFrame(updateMeshPhysics);
+        }
+
+        // Run the physics loop
+        updateMeshPhysics();
+    </script>
+</body>
+</html>

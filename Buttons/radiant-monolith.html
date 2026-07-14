@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Photonic Singularity // Pure Text Archetype</title>
+    <style>
+        /* Base Luxury Environment Setup - Pure Black Void */
+        body, html {
+            margin: 0; padding: 0;
+            background-color: #000000; /* Absolute pitch black, zero noise */
+            height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+            user-select: none;
+        }
+
+        /* The Moving Structural Chassis — No Borders, Containers, or Boxes */
+        .text-stage {
+            position: relative;
+            display: inline-block;
+            padding: 30px 60px; /* Expands the mouse hit-box naturally without drawing borders */
+            cursor: pointer;
+            box-sizing: border-box;
+            background: transparent;
+        }
+
+        /* The Typography Monolith - Fluid Sizing Transformations */
+        .text-label {
+            font-size: 0.85rem; /* Upgraded baseline text structure */
+            font-weight: 400;
+            letter-spacing: 12px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.22); /* Disciplined resting state */
+            padding-left: 12px; /* Alignment balancing compensation */
+            text-align: center;
+            z-index: 2;
+            position: relative;
+            pointer-events: none;
+            will-change: color, transform;
+            
+            /* Slower, ultra-smooth spatial transitions for premium weight */
+            transition: 
+                color 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* Hover Mechanics: Scale up the text size and shift to bright core */
+        .text-stage:hover .text-label {
+            color: rgba(255, 255, 255, 0.98);
+            transform: scale(1.12); /* Fluid upscale request */
+        }
+
+        /* Active Mechanics: Micro-compression crunch down on click */
+        .text-stage:active .text-label {
+            transform: scale(0.96);
+            transition: transform 0.1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* High-Frequency Vector Canvas Surface (Perfect overlap overlay with zero boundaries) */
+        .text-canvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="text-stage" id="stage-node">
+        <div class="text-label">Initialize Core</div>
+        <canvas class="text-canvas" id="stage-canvas"></canvas>
+    </div>
+
+    <script>
+        const stage = document.getElementById('stage-node');
+        const canvas = document.getElementById('stage-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Tracking coordinates for dynamic fluid aura simulations
+        let mouse = { x: 0, y: 0, auraX: 0, auraY: 0, lastX: 0, lastY: 0, velocity: 0, hoverActive: false };
+        let particles = [];
+        
+        let auraIntensity = { current: 0, target: 0 };
+        let clickFlash = 0;
+        let warpWidth = 0;
+
+        function resize() {
+            canvas.width = stage.offsetWidth;
+            canvas.height = stage.offsetHeight;
+        }
+        // Run resize immediately and bind context
+        resize();
+        window.addEventListener('resize', resize);
+
+        // Position aura center immediately at zero runtime
+        mouse.auraX = canvas.width / 2;
+        mouse.auraY = canvas.height / 2;
+
+        stage.addEventListener('mouseenter', () => {
+            mouse.hoverActive = true;
+            auraIntensity.target = 1.0;
+        });
+
+        stage.addEventListener('mouseleave', () => {
+            mouse.hoverActive = false;
+            auraIntensity.target = 0;
+        });
+
+        stage.addEventListener('mousemove', (e) => {
+            const rect = stage.getBoundingClientRect();
+            mouse.x = e.clientX - rect.left;
+            mouse.y = e.clientY - rect.top;
+        });
+
+        // Click Event: Trigger high-voltage flash and lateral data particle ejection
+        stage.addEventListener('mousedown', (e) => {
+            const rect = stage.getBoundingClientRect();
+            const cx = e.clientX - rect.left;
+            const cy = e.clientY - rect.top;
+
+            clickFlash = 1.0; // Force immediate aura saturation shift
+
+            // Discharge 40 structural data specs horizontally
+            for (let i = 0; i < 40; i++) {
+                particles.push({
+                    x: cx + (Math.random() - 0.5) * 40,
+                    y: cy + (Math.random() - 0.5) * 4,
+                    vx: (Math.random() - 0.5) * 22, // High velocity horizontal blast vectors
+                    vy: (Math.random() - 0.5) * 0.4,
+                    alpha: 1.0,
+                    decay: Math.random() * 0.03 + 0.02
+                });
+            }
+        });
+
+        function renderPipeline() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const w = canvas.width;
+            const h = canvas.height;
+
+            // Calculate tracking velocity vectors
+            const dx = mouse.x - mouse.lastX;
+            const dy = mouse.y - mouse.lastY;
+            const currentVel = Math.min(Math.hypot(dx, dy), 40);
+            mouse.velocity += (currentVel - mouse.velocity) * 0.12;
+
+            mouse.lastX = mouse.x;
+            mouse.lastY = mouse.y;
+
+            // Fluid luxury lag interpolations
+            auraIntensity.current += (auraIntensity.target - auraIntensity.current) * 0.08;
+            clickFlash += (0 - clickFlash) * 0.10;
+
+            mouse.auraX += (mouse.x - mouse.auraX) * 0.06;
+            mouse.auraY += (mouse.y - mouse.auraY) * 0.06;
+
+            warpWidth += (mouse.velocity * 2.2 - warpWidth) * 0.1;
+
+            const finalPower = auraIntensity.current + (clickFlash * 1.8);
+
+            if (finalPower > 0.001) {
+                ctx.save();
+                ctx.globalCompositeOperation = 'screen';
+
+                // LAYER A: Text-Bound Focal core glow
+                let coreGlow = ctx.createRadialGradient(mouse.auraX, mouse.auraY, 0, mouse.auraX, mouse.auraY, 30 + warpWidth * 0.1);
+                coreGlow.addColorStop(0, `rgba(255, 255, 255, ${finalPower * 0.25})`);
+                coreGlow.addColorStop(0.5, `rgba(255, 255, 255, ${finalPower * 0.06})`);
+                coreGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                ctx.fillStyle = coreGlow;
+                ctx.fillRect(0, 0, w, h);
+
+                // LAYER B: Volumetric Atmosphere Leak (Velocity-responsive horizontal expansion)
+                let atmosphericGlow = ctx.createRadialGradient(mouse.auraX, mouse.auraY, 10, mouse.auraX, mouse.auraY, Math.max(70, 95 + warpWidth));
+                atmosphericGlow.addColorStop(0, `rgba(255, 255, 255, ${finalPower * 0.10})`);
+                atmosphericGlow.addColorStop(0.6, `rgba(255, 255, 255, ${finalPower * 0.015})`);
+                atmosphericGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                ctx.fillStyle = atmosphericGlow;
+                ctx.fillRect(0, 0, w, h);
+
+                ctx.restore();
+            }
+
+            // Technical Data Point Processor
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vx *= 0.90; // Apply fluid resistance attenuation
+                p.alpha -= p.decay;
+
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha * 0.88})`;
+                ctx.fillRect(p.x, p.y, 1, 1); // Render clean, microscopic single-pixel specs
+            }
+
+            requestAnimationFrame(renderPipeline);
+        }
+
+        renderPipeline();
+    </script>
+</body>
+</html>

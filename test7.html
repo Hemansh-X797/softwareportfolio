@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Infinite Shader Grid</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body, html {
+            background-color: #000000;
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* High-End Editorial Overlay */
+        .luxury-interface {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 50px;
+            mix-blend-mode: difference; /* Interacts perfectly with the shifting metal colors */
+        }
+
+        .nav-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.4em;
+            color: #ffffff;
+        }
+
+        .hero-title-wrap {
+            max-width: 600px;
+        }
+
+        .hero-title-wrap h1 {
+            font-family: 'Times New Roman', serif;
+            font-size: clamp(3rem, 10vw, 7.5rem);
+            font-weight: 300;
+            text-transform: uppercase;
+            line-height: 0.85;
+            letter-spacing: -0.03em;
+        }
+
+        .footer-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gl-canvas"></canvas>
+
+    <div class="luxury-interface">
+        <div class="nav-header">
+            <span>Studio / Core</span>
+            <span>Index 2026</span>
+        </div>
+        
+        <div class="hero-title-wrap">
+            <h1>Liquid<br>Carbon</h1>
+        </div>
+        
+        <div class="footer-meta">
+            <span>GPU Hardware Rendered</span>
+            <span>// Infinite Horizon Loop</span>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gl-canvas');
+        const gl = canvas.getContext('webgl');
+
+        if (!gl) {
+            alert('Your hardware browser does not support high-end WebGL rendering pipelines.');
+        }
+
+        // --- VERTEX SHADER SOURCE CODE ---
+        // Sets up the 2D clip space canvas coordinates for the GPU
+        const vsSource = `
+            attribute vec2 position;
+            void main() {
+                gl_Position = vec4(position, 0.0, 1.0);
+            }
+        `;
+
+        // --- FRAGMENT SHADER SOURCE CODE (Written in GLSL) ---
+        // This calculates the exact pixel colors on every coordinate frame utilizing parallel matrix physics
+        const fsSource = `
+            precision highp float;
+
+            uniform vec2 u_resolution;
+            uniform vec2 u_mouse;
+            uniform float u_time;
+
+            // Procedural sine noise matrix generators
+            vec2 hash(vec2 p) {
+                p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+                return -1.0 + 2.0 * fract(sin(p) * 43758.5453123);
+            }
+
+            // High-performance Perlin / Simplex Noise model
+            float noise(vec2 p) {
+                const float K1 = 0.366025403; // (sqrt(3)-1)/2;
+                const float K2 = 0.211324865; // (3-sqrt(3))/6;
+
+                vec2 i = floor(p + (p.x + p.y) * K1);
+                vec2 a = p - i + (i.x + i.y) * K2;
+                vec2 o = (a.x > a.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+                vec2 b = a - o + K2;
+                vec2 c = a - 1.0 + 2.0 * K2;
+
+                vec3 h = max(0.5 - vec3(dot(a, a), dot(b, b), dot(c, c)), 0.0);
+                vec3 n = h * h * h * h * vec3(dot(a, hash(i + 0.0)), dot(b, hash(i + o)), dot(c, hash(i + 1.0)));
+
+                return dot(n, vec3(70.0));
+            }
+
+            void main() {
+                // Normalize screen coordinates (0.0 to 1.0)
+                vec2 uv = gl_FragCoord.xy / u_resolution.xy;
+                vec2 p = (gl_FragCoord.xy - 0.5 * u_resolution.xy) / u_resolution.y;
+
+                // Hook mouse interactions directly into the localized spatial distortion coordinates
+                vec2 mouseCoords = (u_mouse - 0.5 * u_resolution.xy) / u_resolution.y;
+                float dToMouse = length(p - mouseCoords);
+                
+                // Mouse gravity distortion envelope
+                float mouseInfluence = smoothstep(0.6, 0.0, dToMouse) * 0.4;
+
+                // Layer multiple octaves of continuous mathematical fluid waves
+                float wave1 = noise(p * 2.5 + u_time * 0.25 + mouseInfluence * 4.0);
+                float wave2 = noise(p * 5.0 - u_time * 0.35 + wave1 * 1.5);
+                float wave3 = noise(p * 8.0 + u_time * 0.15 + vec2(wave2, wave1));
+
+                // Normalize noise amplitude output space
+                float fluidPattern = 0.5 + 0.5 * sin(wave3 * 4.0 + p.x * 2.0);
+
+                // Compute an elite, iridescent color palette mapping (Liquid Liquid Chrome)
+                vec3 baseChrome = vec3(0.05, 0.05, 0.07); // Dark carbon chassis foundation
+                vec3 oilSlickColor = vec3(
+                    0.5 + 0.5 * cos(fluidPattern * 6.28 + 0.0),
+                    0.5 + 0.5 * cos(fluidPattern * 6.28 + 2.0),
+                    0.5 + 0.5 * cos(fluidPattern * 6.28 + 4.0)
+                );
+
+                // Blend the metal core with ultra-premium specularity
+                vec3 finalColor = mix(baseChrome, oilSlickColor, fluidPattern * 0.4);
+                
+                // Add high-frequency light reflections based on localized slope vectors
+                finalColor += vec3(pow(fluidPattern, 8.0) * 0.25);
+
+                gl_FragColor = vec4(finalColor, 1.0);
+            }
+        `;
+
+        // --- WEBGL COMPILED STRUCTURAL PIPELINE RIG ---
+        function createShader(gl, type, source) {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                console.error(gl.getShaderInfoLog(shader));
+                gl.deleteShader(shader);
+                return null;
+            }
+            return shader;
+        }
+
+        const vertexShader = createShader(gl, gl.VERTEX_SHADER, vsSource);
+        const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fsSource);
+
+        const program = gl.createProgram();
+        gl.attachShader(program, vertexShader);
+        gl.attachShader(program, fragmentShader);
+        gl.linkProgram(program);
+
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+            console.error(gl.getProgramInfoLog(program));
+        }
+
+        gl.useProgram(program);
+
+        // Map a flat full-screen bounding geometry square to execute the pixel fragment shading matrix
+        const buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+            -1, -1,   1, -1,  -1,  1,
+            -1,  1,   1, -1,   1,  1,
+        ]), gl.STATIC_DRAW);
+
+        const positionLocation = gl.getAttribLocation(program, "position");
+        gl.enableVertexAttribArray(positionLocation);
+        gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
+
+        // Fetch binding registers for memory uniforms
+        const resLocation = gl.getUniformLocation(program, "u_resolution");
+        const mouseLocation = gl.getUniformLocation(program, "u_mouse");
+        const timeLocation = gl.getUniformLocation(program, "u_time");
+
+        let mouseX = window.innerWidth / 2;
+        let mouseY = window.innerHeight / 2;
+        let targetMouseX = mouseX, targetMouseY = mouseY;
+
+        window.addEventListener('mousemove', (e) => {
+            targetMouseX = e.clientX;
+            targetMouseY = window.innerHeight - e.clientY; // Invert Y coordinates to align WebGL viewport matrix
+        });
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            gl.viewport(0, 0, canvas.width, canvas.height);
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Master Animation Loop hitting pure hardware pipeline loops
+        function renderLoop(time) {
+            // Apply inertial dampening interpolation to mouse uniforms for liquid transitions
+            mouseX += (targetMouseX - mouseX) * 0.05;
+            mouseY += (targetMouseY - mouseY) * 0.05;
+
+            // Ship current frames runtime states over to the GPU processing stack
+            gl.uniform2f(resLocation, canvas.width, canvas.height);
+            gl.uniform2f(mouseLocation, mouseX, mouseY);
+            gl.uniform1f(timeLocation, time * 0.001); // Convert milliseconds to runtime seconds
+
+            // Draw current layout matrix frame
+            gl.drawArrays(gl.TRIANGLES, 0, 6);
+            requestAnimationFrame(renderLoop);
+        }
+
+        // Engage the rendering grid
+        requestAnimationFrame(renderLoop);
+    </script>
+</body>
+</html>

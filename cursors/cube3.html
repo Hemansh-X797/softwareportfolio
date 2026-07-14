@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Crystal Engine // Apex Tier Matrix</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            background-color: #030305;
+            color: #f5f5f7;
+            font-family: 'Times New Roman', Times, serif;
+            height: 100vh;
+            overflow: hidden;
+            cursor: none; /* Obliterates the default system mouse pointer */
+            user-select: none;
+        }
+
+        /* Technical Telemetry Dashboard Overlay */
+        .telemetry-deck {
+            position: fixed;
+            bottom: 40px;
+            left: 40px;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: 0.65rem;
+            font-weight: 300;
+            letter-spacing: 4px;
+            color: rgba(255, 255, 255, 0.2);
+            pointer-events: none;
+            line-height: 2;
+            text-transform: uppercase;
+        }
+
+        /* High-Frequency Vector Canvas Engine Layer */
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 99999;
+        }
+
+        /* Editorial Style Layout Surface */
+        .editorial-viewport {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            position: relative;
+        }
+
+        .mora-brand {
+            font-size: 5.5vw;
+            font-weight: 400;
+            letter-spacing: 0.35em;
+            margin: 0;
+            color: #ffffff;
+            opacity: 0.95;
+            text-transform: uppercase;
+            text-decoration: none;
+        }
+
+        .mora-sub {
+            font-family: system-ui, sans-serif;
+            font-size: 0.7rem;
+            font-weight: 300;
+            letter-spacing: 0.65em;
+            margin-top: 15px;
+            color: rgba(255, 255, 255, 0.3);
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="telemetry-deck" id="telemetry">
+        ENGINE // QUANTUM_CRYSTAL_v10<br>
+        STATE // EQUILIBRIUM<br>
+        DISPERSION // 0.0000px<br>
+        VELOCITY // 0.0000
+    </div>
+
+    <div class="editorial-viewport">
+        <h1 class="mora-brand">SINGULARITY</h1>
+        <div class="mora-sub">Architecture Géométrique Virtuelle</div>
+    </div>
+
+    <canvas id="singularity-canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('singularity-canvas');
+        const ctx = canvas.getContext('2d');
+        const telemetry = document.getElementById('telemetry');
+
+        let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        let crystal = { x: mouse.x, y: mouse.y };
+        let velocity = 0;
+
+        // --- 3D HYPER-CRYSTAL MATRICES ---
+        // 8 Core Nodes tracking local Cartesian 3D dimensional space coordinates [X, Y, Z]
+        const vertices = [
+            {x: -1, y: -1, z: -1}, {x: 1, y: -1, z: -1},
+            {x: 1, y: 1, z: -1},  {x: -1, y: 1, z: -1},
+            {x: -1, y: -1, z: 1},  {x: 1, y: -1, z: 1},
+            {x: 1, y: 1, z: 1},   {x: -1, y: 1, z: 1}
+        ];
+
+        // Linear vector path mapping connections to generate closed wireframe architecture facesets
+        const edges = [
+            [0,1], [1,2], [2,3], [3,0], // Rear structural frame plane
+            [4,5], [5,6], [6,7], [7,4], // Front structural frame plane
+            [0,4], [1,5], [2,6], [3,7]  // Depth linkages connecting planes
+        ];
+
+        // Inertial spatial rotational tracks
+        let angles = { x: 0.4, y: 0.4, z: 0.2 };
+        let spinMomentum = { x: 0.005, y: 0.005, z: 0.002 };
+
+        // Dynamic scale physics profiles for breathing states and tactical actions
+        let baseRadius = 24;
+        let scaleState = 1.0;
+        let targetScaleState = 1.0;
+        let isHoldingClick = false;
+        let respirationTimer = 0;
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            ctx.setTransform(1, 0, 0, 1, 0, 0); 
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        window.addEventListener('mousemove', e => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+
+        // --- ADVANCED STRUCTURAL INTERACTION HOOKS ---
+        window.addEventListener('mousedown', () => {
+            isHoldingClick = true;
+            targetScaleState = 0.45; // Mechanical Implosion State (Collapses inward instantly by 55%)
+
+            // Inject an immense mechanical spin torque shockwave across multiple axes on click down
+            spinMomentum.x += (Math.random() - 0.5) * 0.18;
+            spinMomentum.y += (Math.random() - 0.5) * 0.18;
+            spinMomentum.z += (Math.random() - 0.5) * 0.12;
+        });
+
+        window.addEventListener('mouseup', () => {
+            isHoldingClick = false;
+            targetScaleState = 1.0; // Instantly releases spatial tension back to normal range
+
+            // Counter-recoil spring shock modifier: snaps orientation values slightly backward on release
+            spinMomentum.x *= -0.3;
+            spinMomentum.y *= -0.3;
+        });
+
+        // Projection Matrix Math Logic: maps mathematical 3D parameters into flat 2D viewport coordinates
+        function project3DTo2D(vertex, angleX, angleY, angleZ, dynamicScale) {
+            // 1. Rotate around X Axis Matrix
+            let cosX = Math.cos(angleX), sinX = Math.sin(angleX);
+            let y1 = vertex.y * cosX - vertex.z * sinX;
+            let z1 = vertex.y * sinX + vertex.z * cosX;
+
+            // 2. Rotate around Y Axis Matrix
+            let cosY = Math.cos(angleY), sinY = Math.sin(angleY);
+            let x2 = vertex.x * cosY + z1 * sinY;
+            let z2 = -vertex.x * sinY + z1 * cosY;
+
+            // 3. Rotate around Z Axis Matrix
+            let cosZ = Math.cos(angleZ), sinZ = Math.sin(angleZ);
+            let x3 = x2 * cosZ - y1 * sinZ;
+            let y3 = x2 * sinZ + y1 * cosZ;
+
+            // Perspective scale distance modifier equation
+            const perspectiveFactor = 2.5 / (2.5 + z2);
+            
+            return {
+                x: x3 * dynamicScale * perspectiveFactor,
+                y: y3 * dynamicScale * perspectiveFactor
+            };
+        }
+
+        function renderLayerMesh(color, angleX, angleY, angleZ, offsetAmt, currentScale) {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1;
+
+            // Map projected coordinate matrices
+            const projectedPoints = vertices.map(v => project3DTo2D(v, angleX, angleY, angleZ, currentScale));
+
+            // Execute line-segment trace loop sequence
+            edges.forEach(edge => {
+                const p1 = projectedPoints[edge[0]];
+                const p2 = projectedPoints[edge[1]];
+
+                ctx.beginPath();
+                ctx.moveTo(crystal.x + p1.x + offsetAmt, crystal.y + p1.y + offsetAmt);
+                ctx.lineTo(crystal.x + p2.x + offsetAmt, crystal.y + p2.y + offsetAmt);
+                ctx.stroke();
+            });
+        }
+
+        function runEngine() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Spatial Translation Easing (Heavy Lag Friction Tracking)
+            const dX = mouse.x - crystal.x;
+            const dY = mouse.y - crystal.y;
+            crystal.x += dX * 0.14;
+            crystal.y += dY * 0.14;
+
+            velocity = Math.sqrt(dX * dX + dY * dY);
+
+            // 2. Curve Trajectory Torque Injection
+            if (velocity > 1.5 && !isHoldingClick) {
+                // Slicing across curves adds continuous rotational velocity to the 3D matrix registers
+                spinMomentum.x += dY * 0.0006;
+                spinMomentum.y += dX * 0.0006;
+                spinMomentum.z += (dX + dY) * 0.0003;
+            }
+
+            // Standard idle environment drag decay coefficients
+            const activeDecay = isHoldingClick ? 0.95 : 0.92;
+            spinMomentum.x = (spinMomentum.x * activeDecay) + (0.006 * (1 - activeDecay));
+            spinMomentum.y = (spinMomentum.y * activeDecay) + (0.006 * (1 - activeDecay));
+            spinMomentum.z = (spinMomentum.z * activeDecay) + (0.003 * (1 - activeDecay));
+
+            // Advance absolute angular step states
+            angles.x += spinMomentum.x;
+            angles.y += spinMomentum.y;
+            angles.z += spinMomentum.z;
+
+            // 3. Process Expansion / Contraction Breathing Logic
+            respirationTimer += 0.045;
+            let breatheOffset = isHoldingClick ? 0 : Math.sin(respirationTimer) * 0.08;
+
+            // Interpolate scaling values linearly using dedicated spring speeds
+            scaleState += (targetScaleState - scaleState) * 0.22;
+            const finalDynamicScale = baseRadius * (scaleState + breatheOffset);
+
+            // Calculate precise pixel layout displacement factor for Chromatic Dispersion channel mapping
+            // Higher velocity causes split color layers to shear away from each other along the movement direction vector
+            const dispersionDelta = Math.min(velocity * 0.42, 22);
+
+            // Update Analytical Metadata Metrics Strings
+            telemetry.innerHTML = `ENGINE // QUANTUM_CRYSTAL_v10<br>STATE // ${isHoldingClick ? '<span style="color:#ffffff">IMPLOSION_LOCK</span>' : 'EQUILIBRIUM'}<br>DISPERSION // ${dispersionDelta.toFixed(2)}px<br>VELOCITY // ${velocity.toFixed(4)}`;
+
+            // 4. RENDER MULTI-LAYER CHROMATIC OVERLAYS
+            if (dispersionDelta > 0.4 || isHoldingClick) {
+                ctx.globalCompositeOperation = 'screen'; // Fuses overlapping color values into luminous white lines
+                
+                // Cyan Sub-Layer Matrix Channel
+                renderLayerMesh('rgba(0, 242, 255, 0.75)', angles.x, angles.y, angles.z, dispersionDelta * 0.4, finalDynamicScale);
+                
+                // Crimson Sub-Layer Matrix Channel
+                renderLayerMesh('rgba(255, 0, 85, 0.75)', angles.x, angles.y, angles.z, -dispersionDelta * 0.4, finalDynamicScale);
+                
+                // Master Core Structural Plane Layer
+                renderLayerMesh('rgba(255, 255, 255, 0.25)', angles.x, angles.y, angles.z, 0, finalDynamicScale);
+                
+                ctx.globalCompositeOperation = 'source-over';
+            } else {
+                // Merge channels completely to preserve clean, minimalist monolithic white lines when resting still
+                renderLayerMesh('rgba(255, 255, 255, 0.45)', angles.x, angles.y, angles.z, 0, finalDynamicScale);
+            }
+
+            // 5. CENTER TARGET PINPOINT
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(crystal.x, crystal.y, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            requestAnimationFrame(runEngine);
+        }
+
+        // Fire Matrix Runtime Initialization
+        runEngine();
+    </script>
+</body>
+</html>

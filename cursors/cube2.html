@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Singularity Interface</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            background-color: #010103;
+            color: #ffffff;
+            font-family: 'Courier New', Courier, monospace;
+            height: 100vh;
+            overflow: hidden;
+            cursor: none; /* Obliterates system cursor */
+            user-select: none;
+        }
+
+        /* Ambient System Telemetry */
+        .telemetry-deck {
+            position: fixed;
+            bottom: 30px;
+            left: 30px;
+            font-size: 0.7rem;
+            letter-spacing: 2px;
+            color: rgba(255, 255, 255, 0.25);
+            pointer-events: none;
+            line-height: 1.8;
+            z-index: 100;
+        }
+
+        /* High-Frequency Interaction Surface */
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 99999;
+        }
+
+        .viewport-wrapper {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            position: relative;
+            gap: 40px;
+        }
+
+        /* Upgrade 3: Text Splitting Container Targets */
+        .kinetic-title {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 8vw;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            margin: 0;
+            color: rgba(255, 255, 255, 0.1);
+            display: flex;
+            pointer-events: none;
+        }
+
+        /* Wrap each character in its own hardware-accelerated node */
+        .kinetic-char {
+            display: inline-block;
+            will-change: transform, opacity, color;
+            transition: color 0.3s;
+        }
+
+        .void-portal {
+            font-size: 1rem;
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 20px 40px;
+            background: transparent;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            cursor: none;
+        }
+
+        .void-portal:hover {
+            color: #ffffff;
+            border-color: #ffffff;
+            background: rgba(255, 255, 255, 0.02);
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="telemetry-deck" id="telemetry">
+        SYS.CORE // STABLE<br>
+        V_VEC: 0.0000<br>
+        RGB_SPLIT: 0.0px<br>
+        PARTICLES: 0
+    </div>
+
+    <div class="viewport-wrapper">
+        <h1 class="kinetic-title" id="target-text">SINGULARITY</h1>
+        <button class="void-portal" id="portal-btn">OVERDRIVE</button>
+    </div>
+
+    <canvas id="singularity-canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('singularity-canvas');
+        const ctx = canvas.getContext('2d');
+        const telemetry = document.getElementById('telemetry');
+        const textContainer = document.getElementById('target-text');
+        const portalBtn = document.getElementById('portal-btn');
+
+        // --- PREPARE TYPOGRAPHY FOR HIGHJACKING ---
+        const chars = textContainer.innerText.split('');
+        textContainer.innerHTML = '';
+        chars.forEach(char => {
+            const span = document.createElement('span');
+            span.innerText = char;
+            span.classList.add('kinetic-char');
+            textContainer.appendChild(span);
+        });
+        const charElements = document.querySelectorAll('.kinetic-char');
+
+        // --- SYSTEM ENGINE DATA CORES ---
+        let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        let crystal = { x: mouse.x, y: mouse.y };
+        let lastCrystal = { x: mouse.x, y: mouse.y };
+        let velocity = 0;
+        let globalScale = 1;
+        let angles = { x: 0, y: 0, z: 0 };
+
+        // Upgrade 2 Particle Cache Arrays
+        let particlePool = [];
+
+        // 3D Geometry Core Data Matrix
+        const baseSize = 24;
+        const vertices = [
+            {x: -baseSize, y: -baseSize, z: -baseSize}, {x: baseSize, y: -baseSize, z: -baseSize},
+            {x: baseSize, y: baseSize, z: -baseSize},   {x: -baseSize, y: baseSize, z: -baseSize},
+            {x: -baseSize, y: -baseSize, z: baseSize},  {x: baseSize, y: -baseSize, z: baseSize},
+            {x: baseSize, y: baseSize, z: baseSize},    {x: -baseSize, y: baseSize, z: baseSize}
+        ];
+
+        const edges = [
+            [0,1], [1,2], [2,3], [3,0], // Layer Alpha
+            [4,5], [5,6], [6,7], [7,4], // Layer Beta
+            [0,4], [1,5], [2,6], [3,7]  // Intersect Cables
+        ];
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        window.addEventListener('mousemove', e => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+
+        portalBtn.addEventListener('mouseenter', () => { globalScale = 2.6; });
+        portalBtn.addEventListener('mouseleave', () => { globalScale = 1; });
+
+        // --- TRIG MATRICES FOR PROJECTION ---
+        function rotateX(pt, rad) {
+            let cos = Math.cos(rad), sin = Math.sin(rad);
+            return { x: pt.x, y: pt.y * cos - pt.z * sin, z: pt.y * sin + pt.z * cos };
+        }
+        function rotateY(pt, rad) {
+            let cos = Math.cos(rad), sin = Math.sin(rad);
+            return { x: pt.x * cos + pt.z * sin, y: pt.y, z: -pt.x * sin + pt.z * cos };
+        }
+        function rotateZ(pt, rad) {
+            let cos = Math.cos(rad), sin = Math.sin(rad);
+            return { x: pt.x * cos - pt.y * sin, y: pt.x * sin + pt.y * cos, z: pt.z };
+        }
+        function project(pt) {
+            let perspective = 250 / (250 + pt.z);
+            return { x: pt.x * perspective, y: pt.y * perspective };
+        }
+
+        // --- MAIN OPERATIONAL LOOPS ---
+        function engine() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Calculate Realtime Mass Momentum
+            crystal.x += (mouse.x - crystal.x) * 0.16;
+            crystal.y += (mouse.y - crystal.y) * 0.16;
+
+            const dX = crystal.x - lastCrystal.x;
+            const dY = crystal.y - lastCrystal.y;
+            velocity = Math.sqrt(dX * dX + dY * dY);
+
+            // Drive rotations based on directional speed variables
+            angles.x += 0.012 + (dY * 0.004);
+            angles.y += 0.012 + (dX * 0.004);
+            angles.z += 0.006;
+
+            // Compute Telemetry Output
+            telemetry.innerHTML = `SYS.CORE // ${velocity > 25 ? '<span style="color:#ff3366">OVERLOAD_WARP</span>' : 'STABLE'}<br>V_VEC: ${velocity.toFixed(4)}<br>RGB_SPLIT: ${(velocity * 0.35).toFixed(1)}px<br>PARTICLES: ${particlePool.length}`;
+
+            // --- UPGRADE 3: KINETIC TYPOGRAPHY DEFRICTION ---
+            charElements.forEach(char => {
+                const box = char.getBoundingClientRect();
+                const charCenterX = box.left + box.width / 2;
+                const charCenterY = box.top + box.height / 2;
+
+                const distance = Math.sqrt((crystal.x - charCenterX)**2 + (crystal.y - charCenterY)**2);
+
+                if (distance < 160) {
+                    // Pull heading letters out of true alignment relative to current speed vectors
+                    const force = (160 - distance) / 160;
+                    const angle = Math.atan2(charCenterY - crystal.y, charCenterX - crystal.x);
+                    const pushX = Math.cos(angle) * force * (40 + velocity * 0.8);
+                    const pushY = Math.sin(angle) * force * (40 + velocity * 0.8);
+                    
+                    char.style.transform = `translate3d(${pushX}px, ${pushY}px, 0) rotate(${pushX * 0.4}deg) scale(${1 + force * 0.3})`;
+                    char.style.color = `rgba(255, 255, 255, ${0.1 + force * 0.9})`;
+                } else {
+                    char.style.transform = 'translate3d(0,0,0) rotate(0deg) scale(1)';
+                    char.style.color = 'rgba(255, 255, 255, 0.1)';
+                }
+            });
+
+            // --- UPGRADE 2: COSMIC EXHAUST STREAM ---
+            if (velocity > 4 && Math.random() < 0.6) {
+                // Generate a particle shedding off the crystal edge positions
+                particlePool.push({
+                    x: crystal.x + (Math.random() - 0.5) * 20,
+                    y: crystal.y + (Math.random() - 0.5) * 20,
+                    vx: -dX * 0.25 + (Math.random() - 0.5) * 1.5,
+                    vy: -dY * 0.25 + (Math.random() - 0.5) * 1.5,
+                    life: 1.0,
+                    decay: 0.02 + Math.random() * 0.02,
+                    size: Math.random() * 2 + 0.5
+                });
+            }
+
+            // Draw Exhaust Residues
+            for (let i = particlePool.length - 1; i >= 0; i--) {
+                let p = particlePool[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= p.decay;
+
+                if (p.life <= 0) {
+                    particlePool.splice(i, 1);
+                    continue;
+                }
+
+                ctx.fillStyle = `rgba(255, 255, 255, ${p.life * 0.35})`;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+            }
+
+            // --- UPGRADE 1: CHROMATIC SINGULARITY GRAPHIC COMPILATION ---
+            // We draw the vector mesh 3 distinct times per frame across different color buffers
+            function renderMeshLayer(colorString, offsetAngle, intensityMod) {
+                // Shift matrix slightly based on current speed vector metrics
+                let splitDistance = velocity * intensityMod;
+                let offsetX = Math.cos(offsetAngle) * splitDistance;
+                let offsetY = Math.sin(offsetAngle) * splitDistance;
+
+                let projectedPoints = vertices.map(vertex => {
+                    let scalar = globalScale * (1 + velocity * 0.015);
+                    let deformedVertex = { 
+                        x: vertex.x * scalar, 
+                        y: vertex.y * (scalar * (1 - Math.min(velocity * 0.008, 0.5))), 
+                        z: vertex.z * scalar 
+                    };
+                    
+                    let r = rotateX(deformedVertex, angles.x);
+                    r = rotateY(r, angles.y);
+                    r = rotateZ(r, angles.z);
+                    return project(r);
+                });
+
+                ctx.strokeStyle = colorString;
+                ctx.lineWidth = globalScale > 1 ? 2.5 : 1.5;
+
+                edges.forEach(edge => {
+                    let p1 = projectedPoints[edge[0]];
+                    let p2 = projectedPoints[edge[1]];
+                    ctx.beginPath();
+                    ctx.moveTo(crystal.x + p1.x + offsetX, crystal.y + p1.y + offsetY);
+                    ctx.lineTo(crystal.x + p2.x + offsetX, crystal.y + p2.y + offsetY);
+                    ctx.stroke();
+                });
+            }
+
+            // Fire Global Buffers simultaneously to overlap colors cleanly
+            if (velocity > 2) {
+                ctx.globalCompositeOperation = 'screen'; // Creates pure luminous white when channels combine
+                renderMeshLayer('rgba(255, 0, 85, 0.8)', angles.x, 0.35);    // Channel Crimson
+                renderMeshLayer('rgba(0, 242, 255, 0.8)', angles.y, 0.35);    // Channel Cyan
+                renderMeshLayer('rgba(255, 255, 255, 0.3)', angles.z, 0.0);   // Anchor Core Layer
+                ctx.globalCompositeOperation = 'source-over';
+            } else {
+                // Return to clean monolithic white when crystal is sitting completely still
+                renderMeshLayer('rgba(255, 255, 255, 0.55)', 0, 0);
+            }
+
+            // Center Pinpoint Target
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(crystal.x, crystal.y, globalScale > 1 ? 3 : 1.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Cache metrics for background loops
+            lastCursorX = lastCrystal.x = crystal.x;
+            lastCursorY = lastCrystal.y = crystal.y;
+
+            requestAnimationFrame(engine);
+        }
+
+        // Fire Execution Engine
+        engine();
+    </script>
+</body>
+</html>

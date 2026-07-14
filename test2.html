@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Luxury Canvas Experience</title>
+    <style>
+        /* Reset and Cinematic Typography */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body, html {
+            background-color: #030712;
+            color: #f9fafb;
+            font-family: 'Times New Roman', Times, serif; /* Editorial serif for luxury feel */
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* The canvas covers the entire viewport behind the text */
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none; /* Allows mouse tracking through the canvas */
+        }
+
+        /* Foreground overlay for elite positioning */
+        .brand-container {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            mix-blend-mode: difference; /* Interacts beautifully with the white particles */
+            pointer-events: auto;
+        }
+
+        .brand-subtitle {
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.4em;
+            color: #9ca3af;
+            margin-bottom: 20px;
+            opacity: 0;
+            animation: fadeIn 2s ease forwards 0.5s;
+        }
+
+        .brand-title {
+            font-size: clamp(3rem, 8vw, 7rem);
+            font-weight: 300;
+            letter-spacing: -0.02em;
+            line-height: 1;
+            opacity: 0;
+            animation: fadeIn 2s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); filter: blur(10px); }
+            to { opacity: 1; transform: translateY(0); filter: blur(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- The Interactive Fluid Field -->
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- Premium Branding Content -->
+    <div class="brand-container">
+        <div class="brand-subtitle">Automated Sophistication</div>
+        <h1 class="brand-title">É T H E R É A L</h1>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Handle high-DPI (Retina) screens for crystal clear rendering
+        function resizeCanvas() {
+            canvas.width = window.innerWidth * window.devicePixelRatio;
+            canvas.height = window.innerHeight * window.devicePixelRatio;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Mouse Physics Setup
+        const mouse = {
+            x: window.innerWidth / 2,
+            y: window.innerHeight / 2,
+            targetX: window.innerWidth / 2,
+            targetY: window.innerHeight / 2,
+            radius: 180 // Area of influence
+        };
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.targetX = e.clientX;
+            mouse.targetY = e.clientY;
+        });
+
+        // Particle Class
+        class Particle {
+            constructor() {
+                this.reset();
+                // Randomize initial positions so they don't jump on load
+                this.x = Math.random() * window.innerWidth;
+                this.y = Math.random() * window.innerHeight;
+            }
+
+            reset() {
+                this.x = Math.random() * window.innerWidth;
+                this.y = Math.random() * window.innerHeight;
+                this.size = Math.random() * 1.5 + 0.5; // Tiny, crisp dot sizes
+                this.baseSpeedX = (Math.random() - 0.5) * 0.4;
+                this.baseSpeedY = (Math.random() - 0.5) * 0.4;
+                this.speedX = this.baseSpeedX;
+                this.speedY = this.baseSpeedY;
+                this.density = (Math.random() * 20) + 10;
+                this.alpha = Math.random() * 0.5 + 0.2; // Sophisticated, muted transparency
+            }
+
+            update() {
+                // Smoothly interpolate mouse position for fluid physics
+                mouse.x += (mouse.targetX - mouse.x) * 0.08;
+                mouse.y += (mouse.targetY - mouse.y) * 0.08;
+
+                // Distance formula between particle and mouse
+                let dx = mouse.x - this.x;
+                let dy = mouse.y - this.y;
+                let distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < mouse.radius) {
+                    // Calculate force based on proximity
+                    let force = (mouse.radius - distance) / mouse.radius;
+                    let directionX = (dx / distance) * force * this.density * 0.4;
+                    let directionY = (dy / distance) * force * this.density * 0.4;
+                    
+                    // Pull toward mouse, but wrap with a fluid drift
+                    this.speedX += directionX;
+                    this.speedY += directionY;
+                } else {
+                    // Slowly return to baseline elegant drifting speed
+                    this.speedX += (this.baseSpeedX - this.speedX) * 0.05;
+                    this.speedY += (this.baseSpeedY - this.speedY) * 0.05;
+                }
+
+                // Apply velocity limits to prevent chaos
+                this.speedX = Math.max(Math.min(this.speedX, 3), -3);
+                this.speedY = Math.max(Math.min(this.speedY, 3), -3);
+
+                this.x += this.speedX;
+                this.y += this.speedY;
+
+                // Wrap around edges elegantly instead of bouncing
+                if (this.x < 0 || this.x > window.innerWidth || this.y < 0 || this.y > window.innerHeight) {
+                    this.reset();
+                    if (Math.random() > 0.5) {
+                        this.x = Math.random() > 0.5 ? 0 : window.innerWidth;
+                    } else {
+                        this.y = Math.random() > 0.5 ? 0 : window.innerHeight;
+                    }
+                }
+            }
+
+            draw() {
+                ctx.fillStyle = `rgba(255, 255, 255, ${this.alpha})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+
+        // Initialize Particle Array (150-200 particles is sweet spot for density vs performance)
+        const particleArray = [];
+        const numberOfParticles = 180;
+        for (let i = 0; i < numberOfParticles; i++) {
+            particleArray.push(new Particle());
+        }
+
+        // Kinetic Animation Loop
+        function animate() {
+            // Slight trails effect by omitting a full clear and using an ultra-low alpha overlay instead
+            ctx.fillStyle = 'rgba(3, 7, 18, 0.2)'; 
+            ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+            
+            for (let i = 0; i < particleArray.length; i++) {
+                particleArray[i].update();
+                particleArray[i].draw();
+            }
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>

@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Lumen — cut in light</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0B1F1A;
+    --bg-deep: #071512;
+    --gold: #C9A24B;
+    --gold-soft: rgba(201,162,75,0.5);
+    --teal: #3EC9A7;
+    --cream: #EDE6D6;
+    --sage: #6B8A80;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:auto;}
+  body{
+    background:var(--bg);
+    color:var(--cream);
+    font-family:'Inter',sans-serif;
+    overflow-x:hidden;
+    cursor:none;
+  }
+  a,button{cursor:none;}
+  #canvas-wrap{ position:fixed; inset:0; z-index:1; }
+  #canvas-wrap canvas{display:block; width:100%; height:100%;}
+  .vignette{
+    position:fixed; inset:0; z-index:2; pointer-events:none;
+    background: radial-gradient(ellipse at center, transparent 38%, var(--bg-deep) 130%);
+  }
+  .grain{
+    position:fixed; inset:0; z-index:3; pointer-events:none; opacity:0.035;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .content{ position:relative; z-index:4; }
+
+  #cursor{
+    position:fixed; top:0; left:0; width:22px; height:22px; border-radius:50%;
+    border:1px solid var(--gold); pointer-events:none; z-index:100;
+    transform:translate(-50%,-50%); transition:width 0.25s ease, height 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    mix-blend-mode:difference;
+  }
+  #cursor.hover{ width:52px; height:52px; background:rgba(201,162,75,0.15); }
+  #cursor-dot{
+    position:fixed; top:0; left:0; width:4px; height:4px; border-radius:50%;
+    background:var(--gold); pointer-events:none; z-index:100; transform:translate(-50%,-50%);
+  }
+
+  #preloader{
+    position:fixed; inset:0; z-index:200; background:var(--bg-deep);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    transition:opacity 0.9s ease, visibility 0.9s ease;
+  }
+  #preloader .mark{ font-family:'Fraunces',serif; font-size:22px; letter-spacing:0.03em; margin-bottom:24px; }
+  #preloader .bar{ width:220px; height:1px; background:rgba(201,162,75,0.25); position:relative; overflow:hidden; }
+  #preloader .bar-fill{ position:absolute; left:0; top:0; height:100%; width:0%; background:var(--gold); }
+  #preloader .pct{ margin-top:16px; font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:0.1em; color:var(--sage); }
+  #preloader.done{ opacity:0; visibility:hidden; }
+
+  nav{
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:flex; justify-content:space-between; align-items:center;
+    padding:28px 48px; font-family:'JetBrains Mono',monospace; font-size:12px;
+    letter-spacing:0.08em; text-transform:uppercase; color:var(--sage);
+    mix-blend-mode:difference;
+  }
+  nav .mark{ color:var(--cream); font-family:'Fraunces',serif; font-size:16px; letter-spacing:0.02em; text-transform:none; }
+
+  #rail{
+    position:fixed; right:44px; top:50%; transform:translateY(-50%); z-index:10;
+    display:flex; flex-direction:column; gap:14px;
+  }
+  #rail .dot{
+    width:6px; height:6px; border-radius:50%; background:rgba(237,230,214,0.25);
+    transition:background 0.4s ease, transform 0.4s ease;
+  }
+  #rail .dot.active{ background:var(--gold); transform:scale(1.5); }
+
+  section{
+    min-height:100vh; display:flex; flex-direction:column;
+    justify-content:center; padding:0 48px; position:relative;
+  }
+  .facet-label{
+    font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:0.15em;
+    text-transform:uppercase; color:var(--gold); margin-bottom:20px;
+    opacity:0; transform:translateY(14px); transition:opacity 0.9s ease, transform 0.9s ease;
+  }
+  h1.hero{
+    font-family:'Fraunces',serif; font-weight:300; font-size:clamp(48px,9vw,128px);
+    line-height:0.96; letter-spacing:-0.01em; max-width:14ch;
+  }
+  h1.hero .line{ display:block; overflow:hidden; }
+  h1.hero .line span{
+    display:inline-block; transform:translateY(110%); transition:transform 1s cubic-bezier(.16,1,.3,1);
+  }
+  h1.hero em{ font-style:italic; font-weight:500; color:var(--teal); }
+  .lede{
+    font-family:'Inter',sans-serif; font-size:15px; line-height:1.7; color:var(--sage);
+    max-width:36ch; margin-top:28px;
+    opacity:0; transform:translateY(18px); transition:opacity 1s ease 0.3s, transform 1s ease 0.3s;
+  }
+  h2.facet-title{
+    font-family:'Fraunces',serif; font-weight:500; font-size:clamp(34px,5.5vw,64px);
+    max-width:12ch; opacity:0; transform:translateY(20px);
+    transition:opacity 0.9s cubic-bezier(.16,1,.3,1), transform 0.9s cubic-bezier(.16,1,.3,1);
+  }
+  p.facet-copy{
+    font-size:15px; line-height:1.75; color:var(--sage); max-width:34ch; margin-top:20px;
+    opacity:0; transform:translateY(16px); transition:opacity 0.9s ease 0.15s, transform 0.9s ease 0.15s;
+  }
+  .in-view .facet-label, .in-view .lede,
+  .in-view .facet-title, .in-view .facet-copy{ opacity:1; transform:translateY(0); }
+  .in-view h1.hero .line span{ transform:translateY(0); }
+  .right-align{ align-items:flex-end; text-align:right; }
+  .right-align .facet-copy, .right-align .facet-title{ margin-left:auto; }
+  .index-num{
+    font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--sage);
+    position:absolute; top:44px; right:48px; letter-spacing:0.1em;
+  }
+  .scroll-cue{
+    position:absolute; bottom:40px; left:48px; font-family:'JetBrains Mono',monospace;
+    font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:var(--sage);
+    display:flex; align-items:center; gap:10px;
+  }
+  .scroll-cue .line{ width:1px; height:32px; background:var(--gold-soft); position:relative; overflow:hidden; }
+  .scroll-cue .line::after{
+    content:''; position:absolute; top:-100%; left:0; width:100%; height:100%;
+    background:var(--gold); animation:scrollpulse 2s ease-in-out infinite;
+  }
+  @keyframes scrollpulse{ 0%{top:-100%;} 60%{top:100%;} 100%{top:100%;} }
+  footer{
+    padding:120px 48px 60px; text-align:center;
+    font-family:'Fraunces',serif; font-size:clamp(28px,4vw,44px); font-weight:300;
+  }
+  footer .sub{
+    display:block; margin-top:18px; font-family:'JetBrains Mono',monospace;
+    font-size:12px; color:var(--sage); letter-spacing:0.1em;
+  }
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+  }
+  @media (max-width:720px){
+    #rail{ display:none; }
+    #cursor,#cursor-dot{ display:none; }
+    body{ cursor:auto; }
+  }
+</style>
+</head>
+<body>
+
+<div id="preloader">
+  <div class="mark">Lumen</div>
+  <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
+  <div class="pct" id="pct">Cutting the stone — 0%</div>
+</div>
+
+<div id="cursor"></div>
+<div id="cursor-dot"></div>
+
+<div id="canvas-wrap"></div>
+<div class="vignette"></div>
+<div class="grain"></div>
+
+<nav>
+  <span class="mark">Lumen</span>
+  <span>Scroll to cut ↓</span>
+</nav>
+
+<div id="rail">
+  <div class="dot" data-i="0"></div>
+  <div class="dot" data-i="1"></div>
+  <div class="dot" data-i="2"></div>
+  <div class="dot" data-i="3"></div>
+  <div class="dot" data-i="4"></div>
+</div>
+
+<div class="content">
+
+  <section id="s0">
+    <div class="facet-label">Facet 01 — Table</div>
+    <h1 class="hero">
+      <span class="line"><span>Cut from</span></span>
+      <span class="line"><span>pressure, held</span></span>
+      <span class="line"><span>in <em>light.</em></span></span>
+    </h1>
+    <p class="lede">One stone, four facets. Scroll and it turns — the way a jeweler tilts a piece under the loupe to find where it catches.</p>
+    <div class="scroll-cue"><div class="line"></div>Begin</div>
+  </section>
+
+  <section id="s1">
+    <div class="index-num">01 / 04</div>
+    <div class="facet-label">Clarity</div>
+    <h2 class="facet-title">Nothing hides inside it.</h2>
+    <p class="facet-copy">Inclusions are just where the pressure changed direction. We don't polish them out — we angle the cut so the light finds them anyway.</p>
+  </section>
+
+  <section id="s2" class="right-align">
+    <div class="index-num">02 / 04</div>
+    <div class="facet-label">Fire</div>
+    <h2 class="facet-title">Light splits before it leaves.</h2>
+    <p class="facet-copy">White light goes in one face and comes out in a spectrum. That dispersion is the whole trick — the stone doesn't glow, it argues with the light.</p>
+  </section>
+
+  <section id="s3">
+    <div class="index-num">03 / 04</div>
+    <div class="facet-label">Carat</div>
+    <h2 class="facet-title">Weight is not the same as size.</h2>
+    <p class="facet-copy">Two stones, same weight, can look nothing alike depending on how deep the cut runs. Density over surface, every time.</p>
+  </section>
+
+  <section id="s4" class="right-align">
+    <div class="index-num">04 / 04</div>
+    <div class="facet-label">Culet</div>
+    <h2 class="facet-title">Every stone has a point where it could shatter.</h2>
+    <p class="facet-copy">Keep scrolling.</p>
+  </section>
+
+  <footer>
+    That's the cut.
+    <span class="sub">BUILT WITH THREE.JS — NO AWARD SUBMITTED</span>
+  </footer>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+(function(){
+  const wrap = document.getElementById('canvas-wrap');
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 100);
+  camera.position.set(0,0,9);
+
+  const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  wrap.appendChild(renderer.domElement);
+
+  const keyLight = new THREE.DirectionalLight(0xC9A24B, 2.2);
+  keyLight.position.set(5,6,7);
+  scene.add(keyLight);
+  const rim = new THREE.DirectionalLight(0x3EC9A7, 1.6);
+  rim.position.set(-6,-2,-4);
+  scene.add(rim);
+  const sparkle = new THREE.PointLight(0xffffff, 1.4, 20);
+  sparkle.position.set(0,0,6);
+  scene.add(sparkle);
+  scene.add(new THREE.AmbientLight(0x1a2e28, 1.1));
+
+  const geo = new THREE.IcosahedronGeometry(2.6, 0);
+  const mat = new THREE.MeshPhysicalMaterial({
+    color:0x1c3a32, metalness:0.15, roughness:0.08,
+    transmission:0.6, thickness:1.6, ior:1.7,
+    clearcoat:0.8, clearcoatRoughness:0.15,
+    emissive:0x0b241d, emissiveIntensity:0.25
+  });
+  const gem = new THREE.Mesh(geo, mat);
+  scene.add(gem);
+
+  const wireGeo = new THREE.EdgesGeometry(geo);
+  const wireMat = new THREE.LineBasicMaterial({color:0xC9A24B, transparent:true, opacity:0.55});
+  const wire = new THREE.LineSegments(wireGeo, wireMat);
+  gem.add(wire);
+
+  const dustGeo = new THREE.BufferGeometry();
+  const dustCount = 400;
+  const dustPos = new Float32Array(dustCount*3);
+  for(let i=0;i<dustCount;i++){
+    dustPos[i*3] = (Math.random()-0.5)*24;
+    dustPos[i*3+1] = (Math.random()-0.5)*24;
+    dustPos[i*3+2] = (Math.random()-0.5)*24;
+  }
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos,3));
+  const dustMat = new THREE.PointsMaterial({color:0x3EC9A7, size:0.02, transparent:true, opacity:0.5});
+  const dust = new THREE.Points(dustGeo, dustMat);
+  scene.add(dust);
+
+  const shardCount = 28;
+  const shards = [];
+  const shardGeo = new THREE.TetrahedronGeometry(0.28,0);
+  const shardMat = new THREE.MeshPhysicalMaterial({color:0x3EC9A7, transmission:0.5, roughness:0.15, metalness:0.1, emissive:0x0e3b31, emissiveIntensity:0.5});
+  for(let i=0;i<shardCount;i++){
+    const s = new THREE.Mesh(shardGeo, shardMat);
+    const dir = new THREE.Vector3(Math.random()-0.5, Math.random()-0.5, Math.random()-0.5).normalize();
+    s.userData.dir = dir;
+    s.userData.speed = 2 + Math.random()*3;
+    s.userData.rotSpeed = new THREE.Vector3(Math.random()-0.5, Math.random()-0.5, Math.random()-0.5).multiplyScalar(3);
+    s.position.set(0,0,0);
+    s.scale.setScalar(0);
+    scene.add(s);
+    shards.push(s);
+  }
+
+  const composer = new THREE.EffectComposer(renderer);
+  composer.addPass(new THREE.RenderPass(scene, camera));
+  const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.85, 0.5, 0.72);
+  composer.addPass(bloom);
+
+  function resize(){
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    composer.setSize(window.innerWidth, window.innerHeight);
+  }
+  window.addEventListener('resize', resize);
+
+  let targetScroll = 0, scrollProgress = 0;
+  function updateScroll(){
+    const doc = document.documentElement;
+    const max = doc.scrollHeight - window.innerHeight;
+    targetScroll = max > 0 ? window.scrollY / max : 0;
+  }
+  window.addEventListener('scroll', updateScroll, {passive:true});
+  updateScroll();
+
+  let mouseX = 0, mouseY = 0, mouseTX = 0, mouseTY = 0;
+  window.addEventListener('mousemove', (e)=>{
+    mouseTX = (e.clientX / window.innerWidth - 0.5) * 2;
+    mouseTY = (e.clientY / window.innerHeight - 0.5) * 2;
+    cursorX = e.clientX; cursorY = e.clientY;
+  });
+  let cursorX=window.innerWidth/2, cursorY=window.innerHeight/2, curX=cursorX, curY=cursorY;
+  const cursorEl = document.getElementById('cursor');
+  const dotEl = document.getElementById('cursor-dot');
+  document.querySelectorAll('a,button').forEach(el=>{
+    el.addEventListener('mouseenter', ()=>cursorEl.classList.add('hover'));
+    el.addEventListener('mouseleave', ()=>cursorEl.classList.remove('hover'));
+  });
+
+  const sections = document.querySelectorAll('section');
+  const dots = document.querySelectorAll('#rail .dot');
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){
+        e.target.classList.add('in-view');
+        const idx = Array.from(sections).indexOf(e.target);
+        dots.forEach(d=>d.classList.remove('active'));
+        if(dots[idx]) dots[idx].classList.add('active');
+      }
+    });
+  }, {threshold:0.35});
+  sections.forEach(s=>io.observe(s));
+
+  const clock = new THREE.Clock();
+
+  function animate(){
+    requestAnimationFrame(animate);
+    const t = clock.getElapsedTime();
+
+    scrollProgress += (targetScroll - scrollProgress) * 0.07;
+    mouseX += (mouseTX - mouseX) * 0.06;
+    mouseY += (mouseTY - mouseY) * 0.06;
+    curX += (cursorX - curX) * 0.18;
+    curY += (cursorY - curY) * 0.18;
+    cursorEl.style.transform = `translate(${curX}px, ${curY}px) translate(-50%,-50%)`;
+    dotEl.style.transform = `translate(${cursorX}px, ${cursorY}px) translate(-50%,-50%)`;
+
+    const p = scrollProgress;
+
+    gem.rotation.x = p * Math.PI * 2.4 + t*0.05 + mouseY*0.25;
+    gem.rotation.y = p * Math.PI * 3.6 + t*0.08 + mouseX*0.35;
+
+    camera.position.x = Math.sin(p*Math.PI*1.5) * 1.4 + mouseX*0.3;
+    camera.position.y = -p*1.2 + Math.sin(t*0.3)*0.05 - mouseY*0.15;
+    camera.position.z = 9 - p*3.5;
+    camera.lookAt(0,-p*0.4,0);
+
+    sparkle.position.x = Math.sin(t*0.7)*4;
+    sparkle.position.y = Math.cos(t*0.5)*3;
+
+    dust.rotation.y = t*0.01;
+
+    const scaleP = 1 - p*0.25;
+    gem.scale.setScalar(Math.max(scaleP,0.55));
+
+    const shatterStart = 0.82;
+    if(p > shatterStart){
+      const sp = (p - shatterStart) / (1-shatterStart);
+      gem.material.opacity = Math.max(1-sp*1.4,0);
+      gem.material.transparent = true;
+      wireMat.opacity = Math.max(0.55 - sp*0.6,0);
+      shards.forEach(s=>{
+        const dist = sp * s.userData.speed;
+        s.position.copy(s.userData.dir).multiplyScalar(dist);
+        s.scale.setScalar(Math.min(sp*2.2,1));
+        s.rotation.x += s.userData.rotSpeed.x*0.02;
+        s.rotation.y += s.userData.rotSpeed.y*0.02;
+        s.rotation.z += s.userData.rotSpeed.z*0.02;
+      });
+      bloom.strength = 0.85 + sp*1.1;
+    } else {
+      shards.forEach(s=> s.scale.setScalar(0));
+      gem.material.opacity = 1;
+      bloom.strength = 0.85;
+    }
+
+    keyLight.intensity = 2.2 + Math.sin(t*0.6)*0.15;
+    composer.render();
+  }
+  animate();
+
+  let loaded = 0;
+  const barFill = document.getElementById('bar-fill');
+  const pctEl = document.getElementById('pct');
+  const preloader = document.getElementById('preloader');
+  const loadInterval = setInterval(()=>{
+    loaded += Math.random()*18;
+    if(loaded >= 100){
+      loaded = 100;
+      clearInterval(loadInterval);
+      setTimeout(()=>{
+        preloader.classList.add('done');
+        document.getElementById('s0').classList.add('in-view');
+      }, 300);
+    }
+    barFill.style.width = loaded+'%';
+    pctEl.textContent = 'Cutting the stone — ' + Math.floor(loaded) + '%';
+  }, 180);
+})();
+</script>
+</body>
+</html>

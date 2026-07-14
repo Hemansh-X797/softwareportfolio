@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { margin: 0; background: #08080a; height: 100vh; cursor: none; overflow: hidden; }
+        canvas { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999; }
+    </style>
+</head>
+<body>
+    <canvas id="silk-canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('silk-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        let lastMouse = { x: mouse.x, y: mouse.y };
+        let points = [];
+        
+        const totalPoints = 28; // Longer tail for an ultra-fluid wave
+        const spring = 0.18;
+        const friction = 0.52;
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        for (let i = 0; i < totalPoints; i++) {
+            points.push({ x: mouse.x, y: mouse.y, vx: 0, vy: 0, width: 0 });
+        }
+
+        window.addEventListener('mousemove', e => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+
+        function animate() {
+            // Calculate current raw mouse velocity
+            const dx = mouse.x - lastMouse.x;
+            const dy = mouse.y - lastMouse.y;
+            const speed = Math.sqrt(dx * dx + dy * dy);
+            
+            // Map speed to a target thickness (Fast = Thin/Elegant, Slow = Thick/Substantial)
+            // Range dynamically shifts between 1.5px and 7px
+            const targetWidth = Math.max(7 - speed * 0.15, 1.5);
+
+            points[0].x = mouse.x;
+            points[0].y = mouse.y;
+            points[0].width = targetWidth;
+
+            // Update tail physics
+            for (let i = 1; i < points.length; i++) {
+                const p1 = points[i - 1];
+                const p2 = points[i];
+
+                p2.vx += (p1.x - p2.x) * spring;
+                p2.vy += (p1.y - p2.y) * spring;
+                p2.vx *= friction;
+                p2.vy *= friction;
+                p2.x += p2.vx;
+                p2.y += p2.vy;
+
+                // Propagate the width down the tail with a slight smoothing delay
+                p2.width += (p1.width - p2.width) * 0.2;
+            }
+
+            // Draw calligraphic line segment by segment to vary width
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            for (let i = 1; i < points.length - 1; i++) {
+                ctx.beginPath();
+                ctx.moveTo(points[i].x, points[i].y);
+                
+                const xc = (points[i].x + points[i + 1].x) / 2;
+                const yc = (points[i].y + points[i + 1].y) / 2;
+                ctx.quadraticCurveTo(points[i].x, points[i].y, xc, yc);
+
+                // Natural tapering off towards the tip of the tail
+                const tailTaper = (points.length - i) / points.length;
+                
+                ctx.strokeStyle = `rgba(255, 255, 255, ${0.9 * tailTaper})`;
+                ctx.lineWidth = points[i].width * tailTaper;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+            }
+
+            lastMouse.x = mouse.x;
+            lastMouse.y = mouse.y;
+
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>

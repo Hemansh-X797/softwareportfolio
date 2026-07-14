@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Obsidian Axis // Absolute Ultimate Edition</title>
+    <style>
+        /* Base Luxury Environment Setup */
+        body, html {
+            margin: 0; padding: 0;
+            background-color: #020203;
+            /* Premium editorial studio backdrop texture */
+            background-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.3) 0%, #020203 75%),
+                              url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1920&q=95');
+            background-size: cover;
+            background-position: center;
+            height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+            user-select: none;
+            perspective: 1500px; /* Enhanced spatial depth anchor for high-performance 3D mapping */
+        }
+
+        /* Technical Calibration Outer Frame Display */
+        .calibration-bounds {
+            position: relative;
+            padding: 40px;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        /* Architectural outer crosshair corners for the luxury frame look */
+        .calibration-bounds::before, .calibration-bounds::after {
+            content: '';
+            position: absolute;
+            width: 10px; height: 10px;
+            border-color: rgba(255, 255, 255, 0.05);
+            border-style: solid;
+            pointer-events: none;
+        }
+        .calibration-bounds::before { top: 0; left: 0; border-width: 1px 0 0 1px; }
+        .calibration-bounds::after { bottom: 0; right: 0; border-width: 0 1px 1px 0; }
+
+        /* The Moving 3D Chassis Plane */
+        .obsidian-stage {
+            position: relative;
+            width: 290px;
+            height: 70px;
+            display: flex; justify-content: center; align-items: center;
+            transform-style: preserve-3d;
+            will-change: transform;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* The Button Container - Pure rectangular discipline, sharp 0px corners */
+        .obsidian-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.008) 0%, rgba(255, 255, 255, 0.001) 100%);
+            /* Reinforced base border footprint */
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 0px !important; /* Strictly overrides any systemic leakage to preserve sharp corners */
+            cursor: pointer;
+            box-sizing: border-box;
+            display: flex; justify-content: center; align-items: center;
+            transform-style: preserve-3d;
+            
+            /* High-performance hardware transitions */
+            transition: 
+                border-color 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+                background 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .obsidian-container:hover {
+            border-color: rgba(255, 255, 255, 0.25);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, rgba(255, 255, 255, 0.003) 100%);
+        }
+
+        /* High-Frequency Vector Canvas Surface (Handles Bezel Tracing, Intense Glow, and CAD Reticles) */
+        .instrument-canvas {
+            position: absolute;
+            top: -1px; left: -1px;
+            width: calc(100% + 2px);
+            height: calc(100% + 2px);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* The Shutter Viewport Masking Frame */
+        .shutter-viewport {
+            position: relative;
+            z-index: 2;
+            height: 14px;
+            overflow: hidden;
+            display: flex; flex-direction: column;
+            pointer-events: none;
+            transform: translateZ(16px); /* Deep dimensional float for typography layer */
+        }
+
+        .shutter-line {
+            font-size: 0.65rem;
+            font-weight: 400;
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.5);
+            line-height: 14px;
+            text-align: center;
+            will-change: transform;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calibration-bounds">
+        <div class="obsidian-stage" id="obsidian-chassis">
+            <div class="obsidian-container" id="obsidian-node">
+                <canvas class="instrument-canvas" id="matrix-canvas"></canvas>
+                <div class="shutter-viewport">
+                    <div class="shutter-line" id="text-primary">System Launch</div>
+                    <div class="shutter-line" id="text-secondary" style="font-weight: 500; color: #ffffff; letter-spacing: 9px;">Execute Core</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chassis = document.getElementById('obsidian-chassis');
+        const node = document.getElementById('obsidian-node');
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+        const txtPrimary = document.getElementById('text-primary');
+        const txtSecondary = document.getElementById('text-secondary');
+
+        // Precise physics-spring multipliers for tight mechanical counter-bounce metrics
+        const stiffness = 180; 
+        const damping = 12.0;    
+
+        let spring = { current: 0, target: 0, velocity: 0 };
+        // Segregated coordinate buffers to separate heavy glow drift from fast edge traces
+        let mouse = { x: 0, y: 0, glowX: 0, glowY: 0, edgeX: 0, edgeY: 0, hoverActive: false };
+        let particles = [];
+        let reticles = [];
+        let cornerGlows = { tl: 0, tr: 0, bl: 0, br: 0 }; // Separate tracking channels for corners
+
+        function resize() {
+            canvas.width = node.offsetWidth + 2;
+            canvas.height = node.offsetHeight + 2;
+        }
+        resize();
+
+        // Preset core center position maps
+        mouse.glowX = canvas.width / 2;
+        mouse.glowY = canvas.height / 2;
+
+        // Interaction Event Listeners
+        node.addEventListener('mouseenter', () => {
+            mouse.hoverActive = true;
+            spring.target = -14; // Shift indexing text array mapping precisely one index height up
+        });
+
+        node.addEventListener('mouseleave', () => {
+            mouse.hoverActive = false;
+            spring.target = 0; // Trigger recoil snap back to structural origin
+            // Realignment transition back to standard zero 3D coordinates
+            chassis.style.transform = `rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+        });
+
+        node.addEventListener('mousemove', (e) => {
+            const rect = node.getBoundingClientRect();
+            mouse.x = e.clientX - rect.left;
+            mouse.y = e.clientY - rect.top;
+
+            if (mouse.hoverActive) {
+                // Determine 2D quadrant position balances (-0.5 to 0.5 array map)
+                const normX = (mouse.x / rect.width) - 0.5;
+                const normY = (mouse.y / rect.height) - 0.5;
+
+                // Precision 3D mechanical chassis rotation shift targeting cursor placement
+                chassis.style.transform = `rotateX(${-normY * 12}deg) rotateY(${normX * 12}deg) scale3d(1.02, 1.02, 1.02)`;
+            }
+        });
+
+        // Click Execution Architecture
+        node.addEventListener('mousedown', (e) => {
+            const rect = node.getBoundingClientRect();
+            const cx = e.clientX - rect.left;
+            const cy = e.clientY - rect.top;
+
+            const normX = (cx / rect.width) - 0.5;
+            const normY = (cy / rect.height) - 0.5;
+
+            // Deep mechanical quadrant compression down into the Z-axis
+            chassis.style.transform = `rotateX(${-normY * 16}deg) rotateY(${normX * 16}deg) scale3d(0.95, 0.95, 0.95) translateZ(-6px)`;
+
+            // 1. Initialize Micro CAD Calibration Bracket array matrix
+            reticles.push({
+                x: cx,
+                y: cy,
+                progress: 0,
+                maxOffset: 14, // Extended micro-travel limit profile
+                alpha: 1.0
+            });
+
+            // 2. Lateral technical micro dust specs array population loop
+            for (let i = 0; i < 20; i++) {
+                particles.push({
+                    x: cx,
+                    y: cy + (Math.random() - 0.5) * 2,
+                    vx: (Math.random() - 0.5) * 12, // High-frequency horizontal dispersal speed vectors
+                    vy: (Math.random() - 0.5) * 0.4,
+                    alpha: 0.95,
+                    decay: Math.random() * 0.05 + 0.04
+                });
+            }
+        });
+
+        node.addEventListener('mouseup', () => {
+            if (mouse.hoverActive) {
+                const rect = node.getBoundingClientRect();
+                const normX = (mouse.x / rect.width) - 0.5;
+                const normY = (mouse.y / rect.height) - 0.5;
+                chassis.style.transform = `rotateX(${-normY * 12}deg) rotateY(${normX * 12}deg) scale3d(1.02, 1.02, 1.02)`;
+            }
+        });
+
+        function updateSpringEngine() {
+            // Formulaic Hooke's Law tracking application: F = -kx - cv
+            let force = -stiffness * (spring.current - spring.target) - damping * spring.velocity;
+            spring.velocity += force * 0.016; 
+            spring.current += spring.velocity * 0.016;
+
+            txtPrimary.style.transform = `translate3d(0, ${spring.current}px, 0)`;
+            txtSecondary.style.transform = `translate3d(0, ${spring.current}px, 0)`;
+        }
+
+        function renderPipeline() {
+            updateSpringEngine();
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const w = canvas.width;
+            const h = canvas.height;
+
+            // Organic interpolation loops to handle high-fidelity surface response metrics
+            mouse.glowX += (mouse.x - mouse.glowX) * 0.10; // Heavy, luxury fluid tracking lag
+            mouse.glowY += (mouse.y - mouse.glowY) * 0.10;
+            
+            mouse.edgeX += (mouse.x - mouse.edgeX) * 0.25; // Sharp, rapid technical edge mapping speed
+            mouse.edgeY += (mouse.y - mouse.edgeY) * 0.25;
+
+            if (mouse.hoverActive) {
+                // 1. THE OVERDRIVEN SPECULAR CORE (Highly Visible Multi-Stage Ambient Glow)
+                // Layer A: Intense Core Center Focus Spot
+                let coreSpot = ctx.createRadialGradient(mouse.glowX, mouse.glowY, 0, mouse.glowX, mouse.glowY, 30);
+                coreSpot.addColorStop(0, 'rgba(255, 255, 255, 0.09)');
+                coreSpot.addColorStop(0.4, 'rgba(255, 255, 255, 0.03)');
+                coreSpot.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                ctx.fillStyle = coreSpot;
+                ctx.fillRect(0, 0, w, h);
+
+                // Layer B: Wide High-Fidelity Ambient Base Spread
+                let ambientSpread = ctx.createRadialGradient(mouse.glowX, mouse.glowY, 10, mouse.glowX, mouse.glowY, 95);
+                ambientSpread.addColorStop(0, 'rgba(255, 255, 255, 0.04)');
+                ambientSpread.addColorStop(0.6, 'rgba(255, 255, 255, 0.008)');
+                ambientSpread.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                ctx.fillStyle = ambientSpread;
+                ctx.fillRect(0, 0, w, h);
+
+                // 2. TRIPLE-BEZEL SEGMENT TRACE (Reinforced Sharp Border Logic Mapping)
+                let borderTargetX = mouse.edgeX;
+                let borderTargetY = mouse.edgeY;
+
+                const distL = mouse.edgeX;
+                const distR = w - mouse.edgeX;
+                const distT = mouse.edgeY;
+                const distB = h - mouse.edgeY;
+                const boundaryMin = Math.min(distL, distR, distT, distB);
+
+                // Lock the laser coordinate parameters cleanly to absolute border edges
+                if (boundaryMin === distL) borderTargetX = 0;
+                else if (boundaryMin === distR) borderTargetX = w;
+                else if (boundaryMin === distT) borderTargetY = 0;
+                else if (boundaryMin === distB) borderTargetY = h;
+
+                ctx.beginPath();
+                ctx.rect(0, 0, w, h); // Completely rectangular 0px border-radius bounds path
+                
+                // Enhanced High-Intensity Laser Bezel Path Stroke
+                let bezelLaser = ctx.createRadialGradient(borderTargetX, borderTargetY, 0, borderTargetX, borderTargetY, 55);
+                bezelLaser.addColorStop(0, 'rgba(255, 255, 255, 0.95)'); // Overdriven brightness profile
+                bezelLaser.addColorStop(0.15, 'rgba(255, 255, 255, 0.4)');
+                bezelLaser.addColorStop(0.5, 'rgba(255, 255, 255, 0.08)');
+                bezelLaser.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                
+                ctx.strokeStyle = bezelLaser;
+                ctx.lineWidth = 1.75; // Sharpened laser stroke width profile
+                ctx.stroke();
+
+                // 3. ENHANCED CORNER ANCHOR PLATES CRITICAL FEEDBACK
+                // Measure proximity distance loops to light up corner indices individually
+                const proxTL = Math.hypot(mouse.x - 0, mouse.y - 0);
+                const proxTR = Math.hypot(mouse.x - w, mouse.y - 0);
+                const proxBL = Math.hypot(mouse.x - 0, mouse.y - h);
+                const proxBR = Math.hypot(mouse.x - w, mouse.y - h);
+                const maxProxRange = 65;
+
+                cornerGlows.tl += ((proxTL < maxProxRange ? (1 - proxTL / maxProxRange) : 0) - cornerGlows.tl) * 0.2;
+                cornerGlows.tr += ((proxTR < maxProxRange ? (1 - proxTR / maxProxRange) : 0) - cornerGlows.tr) * 0.2;
+                cornerGlows.bl += ((proxBL < maxProxRange ? (1 - proxBL / maxProxRange) : 0) - cornerGlows.bl) * 0.2;
+                cornerGlows.br += ((proxBR < maxProxRange ? (1 - proxBR / maxProxRange) : 0) - cornerGlows.br) * 0.2;
+
+                ctx.lineWidth = 1;
+                // Top Left Corner Bracket
+                if (cornerGlows.tl > 0.01) {
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${cornerGlows.tl * 0.8})`;
+                    ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, 0); ctx.lineTo(8, 0); ctx.stroke();
+                }
+                // Top Right Corner Bracket
+                if (cornerGlows.tr > 0.01) {
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${cornerGlows.tr * 0.8})`;
+                    ctx.beginPath(); ctx.moveTo(w, 8); ctx.lineTo(w, 0); ctx.lineTo(w - 8, 0); ctx.stroke();
+                }
+                // Bottom Left Corner Bracket
+                if (cornerGlows.bl > 0.01) {
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${cornerGlows.bl * 0.8})`;
+                    ctx.beginPath(); ctx.moveTo(0, h - 8); ctx.lineTo(0, h); ctx.lineTo(8, h); ctx.stroke();
+                }
+                // Bottom Right Corner Bracket
+                if (cornerGlows.br > 0.01) {
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${cornerGlows.br * 0.8})`;
+                    ctx.beginPath(); ctx.moveTo(w, h - 8); ctx.lineTo(w, h); ctx.lineTo(w - 8, h); ctx.stroke();
+                }
+            }
+
+            // 4. MICRO CAD CALIBRATION RETICLES
+            for (let i = reticles.length - 1; i >= 0; i--) {
+                let r = reticles[i];
+                
+                // Advanced 2-phase mechanical timeline loop
+                r.progress += (1.0 - r.progress) * 0.15; // Fast outward travel profile
+                r.alpha -= 0.055;                        // Crisp visual extraction parameter
+
+                if (r.alpha <= 0) {
+                    reticles.splice(i, 1);
+                    continue;
+                }
+
+                const offset = r.progress * r.maxOffset;
+                const bracketSize = 4; // Length of the cross hair segments
+
+                ctx.strokeStyle = `rgba(255, 255, 255, ${r.alpha * 0.95})`;
+                ctx.lineWidth = 0.75;
+                ctx.beginPath();
+
+                // Top-Left Segment
+                ctx.moveTo(r.x - offset, r.y - offset + bracketSize); ctx.lineTo(r.x - offset, r.y - offset); ctx.lineTo(r.x - offset + bracketSize, r.y - offset);
+                // Top-Right Segment
+                ctx.moveTo(r.x + offset, r.y - offset + bracketSize); ctx.lineTo(r.x + offset, r.y - offset); ctx.lineTo(r.x + offset - bracketSize, r.y - offset);
+                // Bottom-Left Segment
+                ctx.moveTo(r.x - offset, r.y + offset - bracketSize); ctx.lineTo(r.x - offset, r.y + offset); ctx.lineTo(r.x - offset + bracketSize, r.y + offset);
+                // Bottom-Right Segment
+                ctx.moveTo(r.x + offset, r.y + offset - bracketSize); ctx.lineTo(r.x + offset, r.y + offset); ctx.lineTo(r.x + offset - bracketSize, r.y + offset);
+                
+                ctx.stroke();
+            }
+
+            // 5. MICRO TECHNICAL DUST SYSTEM SPEC PROCESSING
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vx *= 0.85; // Strong structural braking aerodynamic resistance
+                p.alpha -= p.decay;
+
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
+                ctx.fillRect(p.x, p.y, 1, 1); // Razor sharp monolithic data specs
+            }
+
+            requestAnimationFrame(renderPipeline);
+        }
+
+        renderPipeline();
+    </script>
+</body>
+</html>

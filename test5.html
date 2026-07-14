@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liquid Silk Dispersion Engine</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body, html {
+            background-color: #020202;
+            color: #ffffff;
+            font-family: system-ui, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* The canvas takes up the entire viewport layer */
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Luxury editorial layout overlay */
+        .overlay-content {
+            position: absolute;
+            bottom: 60px;
+            left: 60px;
+            z-index: 2;
+            pointer-events: none;
+            mix-blend-mode: difference;
+        }
+
+        .editorial-num {
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            font-size: 2rem;
+            color: #888;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .editorial-title {
+            font-size: 4rem;
+            font-weight: 300;
+            text-transform: uppercase;
+            letter-spacing: -0.02em;
+            line-height: 1;
+        }
+
+        .editorial-desc {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3em;
+            color: #666;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="fluid-canvas"></canvas>
+
+    <div class="overlay-content">
+        <span class="editorial-num">N° 04</span>
+        <h1 class="editorial-title">Fluid Shock</h1>
+        <p class="editorial-desc">Move cursor to distort reality // 2026</p>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('fluid-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+
+        // Interactive mouse variables with physics tracking
+        const mouse = {
+            x: 0,
+            y: 0,
+            vX: 0,
+            vY: 0,
+            lastX: 0,
+            lastY: 0,
+            down: false
+        };
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+            
+            // Calculate instantaneous mouse velocity
+            mouse.vX = mouse.x - mouse.lastX;
+            mouse.vY = mouse.y - mouse.lastY;
+            
+            mouse.lastX = mouse.x;
+            mouse.lastY = mouse.y;
+        });
+
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        });
+
+        // Create an elegant, high-end procedural gradient pattern to act as our fluid "fabric"
+        const gradientImage = document.createElement('canvas');
+        const gCtx = gradientImage.getContext('2d');
+        gradientImage.width = 512;
+        gradientImage.height = 512;
+        
+        let grad = gCtx.createLinearGradient(0, 0, 512, 512);
+        grad.addColorStop(0, '#0d0d11');
+        grad.addColorStop(0.3, '#1a1c24');
+        grad.addColorStop(0.7, '#4338ca'); // Royal silk indigo accent
+        grad.addColorStop(1, '#050507');
+        gCtx.fillStyle = grad;
+        gCtx.fillRect(0, 0, 512, 512);
+
+        // Grid-mesh simulation data arrays
+        const gridWidth = 40;
+        const gridHeight = 30;
+        const points = [];
+
+        // Generate node matrix for physics grid points
+        for (let y = 0; y <= gridHeight; y++) {
+            for (let x = 0; x <= gridWidth; x++) {
+                points.push({
+                    x: (x / gridWidth) * width,
+                    y: (y / gridHeight) * height,
+                    origX: (x / gridWidth) * width,
+                    origY: (y / gridHeight) * height,
+                    vX: 0,
+                    vY: 0
+                });
+            }
+        }
+
+        // Master Animation Loop
+        function renderFluidSimulation() {
+            // Semi-clear frame background to keep subtle light trailing active
+            ctx.fillStyle = 'rgba(2, 2, 2, 0.15)';
+            ctx.fillRect(0, 0, width, height);
+
+            // Compute physics force interactions across every coordinate mesh point
+            for (let i = 0; i < points.length; i++) {
+                const p = points[i];
+
+                // Calculate distance between grid point and user pointer
+                const dX = mouse.x - p.x;
+                const dY = mouse.y - p.y;
+                const distance = Math.sqrt(dX * dX + dY * dY);
+
+                // Proximity gravitational force calculations
+                if (distance < 180) {
+                    const force = (180 - distance) / 180;
+                    // Inject mouse acceleration directly into grid point velocity vectors
+                    p.vX += mouse.vX * force * 0.15;
+                    p.vY += mouse.vY * force * 0.15;
+                }
+
+                // Elastic restoration law (spring force pulling the mesh back to its origin coordinates)
+                const returnForceX = (p.origX - p.x) * 0.04;
+                const returnForceY = (p.origY - p.y) * 0.04;
+                
+                p.vX += returnForceX;
+                p.vY += returnForceY;
+
+                // Friction damping to stabilize movement naturally
+                p.vX *= 0.92;
+                p.vY *= 0.92;
+
+                // Mutate positions
+                p.x += p.vX;
+                p.y += p.vY;
+            }
+
+            // Draw the interpolated deformed texture slices across the mesh triangles
+            for (let y = 0; y < gridHeight; y++) {
+                for (let x = 0; x < gridWidth; x++) {
+                    const i = y * (gridWidth + 1) + x;
+                    const nextI = i + 1;
+                    const bottomI = i + (gridWidth + 1);
+                    
+                    const p0 = points[i];
+                    const p1 = points[nextI];
+                    const p2 = points[bottomI];
+
+                    // Render smooth luxury distortion vectors via translucent gradient fields
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(p0.x, p0.y);
+                    ctx.lineTo(p1.x, p1.y);
+                    ctx.lineTo(p2.x, p2.y);
+                    ctx.closePath();
+                    ctx.clip(); // Mask texture directly inside current spring triangle
+
+                    // Draw our procedural pattern inside the warped mesh constraints
+                    ctx.drawImage(gradientImage, 0, 0, width, height);
+                    ctx.restore();
+                }
+            }
+
+            // Decay historical mouse speed over time
+            mouse.vX *= 0.9;
+            mouse.vY *= 0.9;
+
+            requestAnimationFrame(renderFluidSimulation);
+        }
+
+        // Engage engine
+        renderFluidSimulation();
+    </script>
+</body>
+</html>

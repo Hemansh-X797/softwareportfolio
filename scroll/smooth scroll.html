@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liquid Scroll Engine</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #080808;
+            color: #ffffff;
+            font-family: system-ui, -apple-system, sans-serif;
+            overflow-x: hidden;
+            /* We hide the default scrollbar to create an elite, immersive app-like shell */
+            scrollbar-width: none; 
+        }
+        body::-webkit-scrollbar { display: none; }
+
+        /* The viewport acts as a structural rig that clips everything smoothly */
+        .scroll-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            will-change: transform;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10vh 0;
+        }
+
+        /* Luxury editorial layout blocks */
+        .section {
+            width: 80vw;
+            max-width: 1000px;
+            height: 60vh;
+            margin-bottom: 15vh;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5%;
+            align-items: center;
+        }
+
+        .media-box {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(145deg, #151515, #222222);
+            border: 1px solid rgba(255,255,255,0.03);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Times New Roman', serif;
+            font-size: 5rem;
+            color: rgba(255,255,255,0.05);
+            position: relative;
+            /* High-performance hardware acceleration trigger */
+            will-change: transform; 
+        }
+
+        .meta-content {
+            padding: 20px;
+        }
+
+        .meta-content h2 {
+            font-size: 2.5rem;
+            font-weight: 300;
+            letter-spacing: -0.02em;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+        }
+
+        .meta-content p {
+            color: #666;
+            line-height: 1.6;
+            font-size: 1rem;
+            max-width: 400px;
+        }
+
+        /* Fake height element to allow the window to actually have native scroll physics */
+        .scroll-height-ghost {
+            height: 320vh; /* Dictates total scroll length */
+        }
+    </style>
+</head>
+<body>
+
+    <div class="scroll-container" id="stage">
+        
+        <div class="section">
+            <div class="media-box"><span>I</span></div>
+            <div class="meta-content">
+                <h2>Kinetic Fluidity</h2>
+                <p>Scroll down with intensity. Watch how the layout doesn't just scroll—it reacts to the sheer gravity and momentum of your swipe.</p>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="meta-content">
+                <h2>Asymmetric Weight</h2>
+                <p>By hooking into the rendering architecture, we extract raw scroll velocity data and convert it into real-time visual distortion matrices.</p>
+            </div>
+            <div class="media-box"><span>II</span></div>
+        </div>
+
+        <div class="section">
+            <div class="media-box"><span>III</span></div>
+            <div class="meta-content">
+                <h2>Zero Friction</h2>
+                <p>The layout settles with custom linear interpolation, creating a weighted movement profile that mimics physical luxury gear.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="scroll-height-ghost"></div>
+
+    <script>
+        const stage = document.getElementById('stage');
+        
+        let currentY = 0;
+        let targetY = 0;
+        let ease = 0.07; // Lower = more cinematic weight and slip
+        
+        let scrollVelocity = 0;
+        let lastY = 0;
+
+        // Listen to native window scroll data
+        window.addEventListener('scroll', () => {
+            targetY = window.scrollY;
+        });
+
+        function renderLiquidScroll() {
+            // Standard Lerp physics loop to smoothly trail the target scroll position
+            currentY += (targetY - currentY) * ease;
+            
+            // Calculate exact scroll velocity frame-by-frame
+            scrollVelocity = currentY - lastY;
+            lastY = currentY;
+
+            // Map the velocity to a beautiful skew and scale profile
+            // Moving faster compresses the screen vertically and skews horizontally
+            const skewX = scrollVelocity * 0.05;
+            const scaleY = 1 + Math.abs(scrollVelocity * 0.0015);
+            
+            // Apply the physics matrix while moving the viewport upward
+            // translate3d uses GPU rasterization instead of CPU layout thrashing
+            stage.style.transform = `translate3d(0, ${-currentY}px, 0) skewY(${skewX}deg) scaleY(${scaleY})`;
+
+            requestAnimationFrame(renderLiquidScroll);
+        }
+
+        // Boot the rendering engine
+        renderLiquidScroll();
+    </script>
+</body>
+</html>
